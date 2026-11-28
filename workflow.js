@@ -978,12 +978,10 @@
   if (window.visualViewport) {
     const syncVv = () => {
       const vv = window.visualViewport;
+      document.documentElement.style.setProperty('--vvt', `${Math.max(0, vv.offsetTop)}px`);
       document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
       const kbd = matchMedia('(max-width: 759px)').matches && vv.height < window.innerHeight * 0.78;
       document.documentElement.classList.toggle('kbd-open', kbd);
-      if (kbd && document.activeElement?.closest('#driver-phone, #management-phone')) {
-        window.scrollTo(0, 0);
-      }
     };
     window.visualViewport.addEventListener('resize', syncVv);
     window.visualViewport.addEventListener('scroll', syncVv);
