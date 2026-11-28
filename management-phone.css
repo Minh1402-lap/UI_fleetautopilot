@@ -9,10 +9,11 @@ html:has(body.management-phone-active), body.management-phone-active { width: 10
 #management-phone { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--ink); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
 html.kbd-open #management-phone .management-nav { display: none; }
 html.kbd-open #management-phone .management-content { bottom: 6px; }
-/* Khi vào khung chat ticket, ẩn topbar và nút quay lại cấp danh sách để nhường chiều cao cho hội thoại */
+/* Khi vào khung chat ticket, ẩn topbar, thanh điều hướng đáy và nút quay lại cấp danh sách để nhường toàn bộ chiều cao cho hội thoại */
 #management-phone:has(.ticket-thread-open) .v2p-topbar,
+#management-phone:has(.ticket-thread-open) .management-nav,
 #management-phone:has(.ticket-thread-open) .management-sub-back { display: none !important; }
-#management-phone:has(.ticket-thread-open) .management-content { top: max(8px, env(safe-area-inset-top)); }
+#management-phone:has(.ticket-thread-open) .management-content { top: max(8px, env(safe-area-inset-top)); bottom: max(8px, env(safe-area-inset-bottom)); }
 #management-phone * { box-sizing: border-box; min-width: 0; }
 #management-phone button, #management-phone select { font: inherit; min-height: 44px; touch-action: manipulation; }
 #management-phone .v2p-topbar { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; min-height: 54px; padding: 8px 10px 8px 12px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }

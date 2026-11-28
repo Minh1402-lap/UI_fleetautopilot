@@ -9,10 +9,11 @@ html:has(body.driver-phone-active), body.driver-phone-active { width: 100% !impo
 #driver-phone { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
 html.kbd-open #driver-phone .phone-nav { display: none; }
 html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
-/* Khi vào khung chat ticket, ẩn 2 thanh trên để nhường tối đa chiều cao cho hội thoại */
+/* Khi vào khung chat ticket, ẩn 2 thanh trên và thanh điều hướng đáy để nhường tối đa chiều cao cho hội thoại */
 #driver-phone:has(.phone-chat-shell) .v2p-topbar,
-#driver-phone:has(.phone-chat-shell) .phone-driver-bar { display: none !important; }
-#driver-phone:has(.phone-chat-shell) .phone-secondary.phone-chat-shell { top: max(8px, env(safe-area-inset-top)); }
+#driver-phone:has(.phone-chat-shell) .phone-driver-bar,
+#driver-phone:has(.phone-chat-shell) .phone-nav { display: none !important; }
+#driver-phone:has(.phone-chat-shell) .phone-secondary.phone-chat-shell { top: max(8px, env(safe-area-inset-top)); bottom: max(8px, env(safe-area-inset-bottom)); }
 #driver-phone * { box-sizing: border-box; min-width: 0; }
 #driver-phone button { font: inherit; cursor: pointer; touch-action: manipulation; min-height: 48px; }
 #driver-phone button:disabled { opacity: .45; cursor: not-allowed; }
@@ -240,7 +241,8 @@ html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
 .phone-preview-chip button { min-height: 22px !important; padding: 0 5px; border-radius: 6px; border: 0; background: transparent; color: inherit; }
 .phone-msg-img { max-width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; margin-top: 6px; display: block; }
 .phone-msg-audio { width: 100%; max-width: 220px; height: 32px; margin-top: 6px; }
-.phone-voice-pill { margin-top: 6px; display: inline-flex; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--rim); background: var(--nested); font-size: 11px; font-weight: 600; }
+.phone-voice-pill { margin-top: 6px; display: inline-flex; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, 0.28); background: rgba(15, 23, 42, 0.14); color: var(--v2-light-ink, #0f172a); font-size: 11px; font-weight: 600; }
+.phone-msg.is-me .phone-voice-pill { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.26); color: var(--v2-dark-ink, #f1f5f9); }
 .phone-reply-row { display: flex; gap: 6px; }
 .phone-reply-row input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--rim); background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; }
 .phone-reply-row button { min-height: 38px !important; padding: 0 14px; border-radius: 10px; border: 1px solid var(--action); background: var(--action); color: var(--on-action); font-size: 12px !important; font-weight: 600 !important; }

@@ -223,8 +223,30 @@
     </div>`;
   }
 
+  // Dùng chung thanh tìm kiếm + lọc trạng thái đơn cho cả Điều phối (Đơn hàng) và Admin (Tra cứu đơn).
+  function filteredOrdersView(titlePrefix, extraTopHtml = '', dispatch = false) {
+    const all = snapshot().orders;
+    const q = orderQuery.trim().toLocaleLowerCase('vi');
+    const filtered = all.filter(o => {
+      if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+      if (!q) return true;
+      return [o.id, o.material, o.from, o.to, o.plate || ''].join(' ').toLocaleLowerCase('vi').includes(q);
+    });
+    const toolbar = `<div class="phone-order-filters">
+      <input type="search" data-phone-order-query value="${esc(orderQuery)}" placeholder="Tìm mã đơn, vật liệu, tuyến, xe…" aria-label="Tìm đơn hàng">
+      <select data-phone-order-status aria-label="Lọc trạng thái đơn">
+        <option value="all" ${orderStatusFilter === 'all' ? 'selected' : ''}>Tất cả (${all.length})</option>
+        <option value="pending" ${orderStatusFilter === 'pending' ? 'selected' : ''}>Chờ phân xe</option>
+        <option value="assigned" ${orderStatusFilter === 'assigned' ? 'selected' : ''}>Đã phân công</option>
+        <option value="running" ${orderStatusFilter === 'running' ? 'selected' : ''}>Đang chạy</option>
+        <option value="completed" ${orderStatusFilter === 'completed' ? 'selected' : ''}>Hoàn thành</option>
+      </select>
+    </div>`;
+    return glassCard(`${titlePrefix} (${filtered.length})`, extraTopHtml + toolbar + orderRows(filtered, dispatch), 'order');
+  }
+
   function dispatchOrders() {
-    return glassCard('Đơn hàng mẫu', '<button type="button" class="secondary" data-action="new-order">Tiếp nhận đơn</button>' + orderRows(snapshot().orders, true), 'order');
+    return filteredOrdersView('Đơn hàng mẫu', '<button type="button" class="primary" data-action="new-order" style="margin-bottom:10px;">Tiếp nhận đơn</button>', true);
   }
 
   function orderRows(orders, dispatch = false) {
@@ -346,25 +368,7 @@
     if (screen === 'more') return adminMore();
     if (screen === 'tickets') return ticketWorkspace();
     if (screen === 'role-review') return glassCard('Yêu cầu đổi vai trò', `<button type="button" class="primary" data-phone-propose-role>Tạo yêu cầu đổi vai trò</button>` + window.FleetGovernance.adminRoleReview(), 'switch-account');
-    if (screen === 'reports') {
-      const q = orderQuery.trim().toLocaleLowerCase('vi');
-      const filtered = snapshot().orders.filter(o => {
-        if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
-        if (!q) return true;
-        return [o.id, o.material, o.from, o.to, o.plate || ''].join(' ').toLocaleLowerCase('vi').includes(q);
-      });
-      const toolbar = `<div class="phone-order-filters">
-        <input type="search" data-phone-order-query value="${esc(orderQuery)}" placeholder="Tìm mã đơn, vật liệu, tuyến, xe…" aria-label="Tìm đơn hàng">
-        <select data-phone-order-status aria-label="Lọc trạng thái đơn">
-          <option value="all" ${orderStatusFilter === 'all' ? 'selected' : ''}>Tất cả (${snapshot().orders.length})</option>
-          <option value="pending" ${orderStatusFilter === 'pending' ? 'selected' : ''}>Chờ phân xe</option>
-          <option value="assigned" ${orderStatusFilter === 'assigned' ? 'selected' : ''}>Đã phân công</option>
-          <option value="running" ${orderStatusFilter === 'running' ? 'selected' : ''}>Đang chạy</option>
-          <option value="completed" ${orderStatusFilter === 'completed' ? 'selected' : ''}>Hoàn thành</option>
-        </select>
-      </div>`;
-      return glassCard(`Tra cứu đơn mẫu (${filtered.length})`, toolbar + orderRows(filtered), 'order');
-    }
+    if (screen === 'reports') return filteredOrdersView('Tra cứu đơn mẫu');
     if (screen === 'activity') return glassCard('Nhật ký vận hành', snapshot().activity.map(a => `<div class="role-row"><div><strong>${esc(a.text)}</strong><small>${esc(a.actor)} · ${esc(a.detail)}</small></div></div>`).join('') || '<p>Chưa có hoạt động.</p>', 'activity');
     if (screen === 'maintenance') {
       const gov = readGov();
