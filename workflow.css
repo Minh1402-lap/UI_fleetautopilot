@@ -130,15 +130,16 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
     flex-wrap: nowrap;
   }
   #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading h2 {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
+    display: none;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading {
+    justify-content: space-between;
+  }
+  #management-phone [data-phone-ticket-workspace] .phone-ticket-title {
     font-size: 13.5px;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    order: 2;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
   }
   #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading h2 svg {
     display: none;

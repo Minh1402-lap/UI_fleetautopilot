@@ -268,9 +268,11 @@
       isPhoneThread && canCloseTicket(t, r)
         ? `<div class="phone-ticket-actions">${btn('Đóng ticket', 'ticket-close', t.id)}${t.order && r === 'dispatch' ? btn(`Xử lý ${t.order}`, 'trip-exception', t.order) : ''}</div>`
         : '';
+    const metaParts = [t.order, t.plate && t.plate !== t.driver ? t.plate : '', t.driver, clock(t.at)].filter(Boolean);
     const metaBadges = isPhoneThread
       ? `<div class="phone-ticket-subbar">
-          <div class="phone-ticket-meta">${esc(t.order || '—')} · ${esc(t.plate || '—')} · ${esc(t.driver)} · ${clock(t.at)}${t.phoneGps ? ` · ${formatMessageText(t.phoneGps)}` : ''}</div>
+          <strong class="phone-ticket-title">#${esc(t.code)} · ${t.emergency ? 'Khẩn cấp' : esc(t.kind)}</strong>
+          <div class="phone-ticket-meta">${metaParts.map(esc).join(' · ')}${t.phoneGps ? ` · ${formatMessageText(t.phoneGps)}` : ''}</div>
           ${phoneActions}
         </div>`
       : `<div class="ticket-meta-bar">
