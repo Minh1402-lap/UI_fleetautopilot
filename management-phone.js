@@ -10,6 +10,8 @@
 
   let activeRole = '';
   let activeScreen = '';
+  let orderQuery = '';
+  let orderStatusFilter = 'all';
   let transitionGeneration = 0;
   let transitionTimer = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -342,8 +344,26 @@
     if (screen === 'gps') return adminMap();
     if (screen === 'more') return adminMore();
     if (screen === 'tickets') return ticketWorkspace();
-    if (screen === 'role-review') return glassCard('Yêu cầu đổi vai trò', window.FleetGovernance.adminRoleReview(), 'switch-account');
-    if (screen === 'reports') return glassCard('Tra cứu đơn mẫu', orderRows(snapshot().orders), 'order');
+    if (screen === 'role-review') return glassCard('Yêu cầu đổi vai trò', `<button type="button" class="primary" data-phone-propose-role>Tạo yêu cầu đổi vai trò</button>` + window.FleetGovernance.adminRoleReview(), 'switch-account');
+    if (screen === 'reports') {
+      const q = orderQuery.trim().toLocaleLowerCase('vi');
+      const filtered = snapshot().orders.filter(o => {
+        if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+        if (!q) return true;
+        return [o.id, o.material, o.from, o.to, o.plate || ''].join(' ').toLocaleLowerCase('vi').includes(q);
+      });
+      const toolbar = `<div class="phone-order-filters">
+        <input type="search" data-phone-order-query value="${esc(orderQuery)}" placeholder="Tìm mã đơn, vật liệu, tuyến, xe…" aria-label="Tìm đơn hàng">
+        <select data-phone-order-status aria-label="Lọc trạng thái đơn">
+          <option value="all" ${orderStatusFilter === 'all' ? 'selected' : ''}>Tất cả (${snapshot().orders.length})</option>
+          <option value="pending" ${orderStatusFilter === 'pending' ? 'selected' : ''}>Chờ phân xe</option>
+          <option value="assigned" ${orderStatusFilter === 'assigned' ? 'selected' : ''}>Đã phân công</option>
+          <option value="running" ${orderStatusFilter === 'running' ? 'selected' : ''}>Đang chạy</option>
+          <option value="completed" ${orderStatusFilter === 'completed' ? 'selected' : ''}>Hoàn thành</option>
+        </select>
+      </div>`;
+      return glassCard(`Tra cứu đơn mẫu (${filtered.length})`, toolbar + orderRows(filtered), 'order');
+    }
     if (screen === 'activity') return glassCard('Nhật ký vận hành', snapshot().activity.map(a => `<div class="role-row"><div><strong>${esc(a.text)}</strong><small>${esc(a.actor)} · ${esc(a.detail)}</small></div></div>`).join('') || '<p>Chưa có hoạt động.</p>', 'activity');
     if (screen === 'maintenance') {
       const gov = readGov();
@@ -402,7 +422,7 @@
   }
 
   function systemMore() {
-    return glassCard('Chức năng hệ thống', `<div class="management-rows">${actionRow('recovery', 'order', 'Khôi phục truy cập')}${actionRow('connections', 'gear', 'Kết nối dịch vụ')}${actionRow('data', 'layers', 'Quản lý dữ liệu')}${actionRow('controls', 'chart', 'Điều khiển hệ thống')}${actionRow('backups', 'activity', 'Sao lưu')}${actionRow('logs', 'activity', 'Nhật ký hệ thống')}</div>`, 'gear');
+    return glassCard('Chức năng hệ thống', `<div class="management-rows">${actionRow('recovery', 'order', 'Khôi phục truy cập')}${actionRow('connections', 'gear', 'Kết nối dịch vụ')}${actionRow('data', 'layers', 'Quản lý dữ liệu')}${actionRow('controls', 'chart', 'Điều khiển hệ thống')}${actionRow('backups', 'copy', 'Sao lưu')}${actionRow('logs', 'activity', 'Nhật ký hệ thống')}</div>`, 'gear');
   }
 
   function systemScreen(screen) {
@@ -449,7 +469,7 @@
         ${metric('Đơn hàng', s.orders.length)}
         ${metric('Xe', s.vehicles.length)}
         ${metric('Tài khoản', (rSnap.users || []).filter(u => !u.deleted).length)}
-      </div><p class="management-copy management-card-note">Dữ liệu hiện lưu cục bộ trên trình duyệt để xem thử; chưa kết nối MongoDB máy chủ.</p>`, 'layers');
+      </div><p class="management-copy management-card-note">Dữ liệu hiện lưu cục bộ trên trình duyệt để xem thử; chưa kết nối MongoDB máy chủ.</p>`, screen === 'backups' ? 'copy' : 'layers');
     }
     if (screen === 'logs') {
       const logs = rSnap.system || [];
@@ -643,6 +663,55 @@
   }
 
   root.addEventListener('click', event => {
+    if (event.target.closest('[data-phone-propose-role]')) {
+      const rSnap = window.FleetRoles?.snapshot?.() || { users: [] };
+      const gov = readGov();
+      const roleNames = { driver: 'Tài xế', dispatch: 'Điều phối', admin: 'Quản lý vận hành' };
+      const users = (rSnap.users || []).filter(u => !u.deleted && u.role !== 'admin_system');
+      const box = document.createElement('div');
+      box.innerHTML = `<form class="role-form">
+        <label>Tài khoản<select name="userId">${users.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(roleNames[u.role] || u.role)})</option>`).join('')}</select></label>
+        <label>Vai trò đề xuất<select name="after">${Object.entries(roleNames).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+        <label>Lý do đề xuất<textarea name="reason" rows="2" required maxlength="300" placeholder="VD: Bổ sung nhân sự ca tối"></textarea></label>
+        <button class="primary" type="submit">Gửi sang System Admin</button>
+      </form>`;
+      window.FleetPreview.openModal('Tạo yêu cầu đổi vai trò', 'Admin gửi đề xuất để System Admin kiểm tra và thực hiện.', box);
+      const form = box.querySelector('form');
+      if (form) {
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          if (!form.reportValidity()) return;
+          const f = new FormData(form);
+          const u = users.find(x => x.id === f.get('userId'));
+          const after = f.get('after');
+          const reason = String(f.get('reason') || '').trim();
+          if (!u || !roleNames[after] || !reason || u.role === after) {
+            window.FleetPreview.toast?.('Chọn vai trò mới khác vai trò hiện tại và nhập lý do.');
+            return;
+          }
+          const req = {
+            id: 'Q-' + String((gov.changes?.length || 0) + 1).padStart(2, '0'),
+            userId: u.id,
+            name: u.name,
+            before: u.role,
+            after,
+            reason,
+            requestedBy: 'Trần Minh An (Admin)',
+            at: new Date().toISOString(),
+            status: 'pending',
+            result: 'Admin đề xuất, chờ System Admin xử lý.',
+          };
+          gov.changes = gov.changes || [];
+          gov.changes.unshift(req);
+          window.FleetGovernance?.save?.();
+          window.FleetGovernance?.log?.('Admin đề xuất đổi vai trò', roleNames[u.role], roleNames[after], req.id);
+          document.querySelector('#modal')?.close();
+          window.FleetPreview.toast?.('Đã gửi yêu cầu đổi vai trò sang System Admin.');
+          refresh();
+        };
+      }
+      return;
+    }
     const v2Btn = event.target.closest('[data-v2-action]');
     if (v2Btn) {
       const act = v2Btn.dataset.v2Action;
@@ -695,7 +764,24 @@
     window.FleetPreview.confirmAssignment(form.dataset.phoneAssignment, new FormData(form).get('plate'));
   });
 
+  root.addEventListener('input', event => {
+    if (!event.target.matches('[data-phone-order-query]')) return;
+    orderQuery = event.target.value;
+    const pos = event.target.selectionStart;
+    replacePage(activeRole, activeScreen);
+    const inp = root.querySelector('[data-phone-order-query]');
+    if (inp) {
+      inp.focus({ preventScroll: true });
+      if (typeof pos === 'number') inp.setSelectionRange(pos, pos);
+    }
+  });
+
   root.addEventListener('change', event => {
+    if (event.target.matches('[data-phone-order-status]')) {
+      orderStatusFilter = event.target.value;
+      replacePage(activeRole, activeScreen);
+      return;
+    }
     if (!event.target.matches('[data-management-theme]')) return;
     const select = document.querySelector('#theme-select');
     select.value = event.target.value;

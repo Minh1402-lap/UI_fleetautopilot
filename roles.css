@@ -18,7 +18,10 @@ body[data-role]:not([data-role=dispatch]) #dispatch-view,body[data-role]:not([da
 .role-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 18px}.role-toolbar input,.role-toolbar select{border:1px solid var(--line);border-radius:6px;background:var(--nested);padding:10px;min-height:42px;max-width:100%;min-width:0}.role-toolbar input{flex:1}
 .role-details{margin:0;font-size:12px}.role-details>div{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}.role-details dt{color:var(--muted)}.role-details dd{margin:0;overflow-wrap:anywhere}.role-details+.primary{margin-top:18px}
 .role-row{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:16px 0;font-size:12px}.role-row small{display:block;margin-top:7px;color:var(--muted)}
-.role-form{display:grid;gap:16px}.role-form label{display:grid;gap:8px;font-size:12px}.role-form input,.role-form textarea,.role-form select{width:100%;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--nested)}
+.role-form{display:grid;gap:16px}.role-form label{display:grid;gap:8px;font-size:12px;font-weight:600}.role-form input,.role-form textarea,.role-form select{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--rim);border-radius:10px;background:var(--nested);color:var(--ink)}
+:root[data-theme=light] #modal{border:1.5px solid rgba(30,41,59,.24);box-shadow:0 20px 48px rgba(15,23,42,.22)}
+:root[data-theme=light] .role-form :is(input,textarea,select){border-color:rgba(30,41,59,.30);background:#f8fafc;color:#0f172a}
+.role-form :is(input,textarea,select):focus{outline:2px solid var(--action);outline-offset:1px;border-color:var(--action)}
 .role-form textarea{resize:vertical}.role-form .primary{justify-content:center}.role-form .form-error{margin:0}.role-hint{font-size:11px;line-height:1.8;color:var(--muted)}
 .driver-layout{max-width:590px;margin:auto}.driver-layout .page-heading{text-align:left;padding:22px 0}.driver-layout h1{font-size:30px}.driver-layout .panel{margin-bottom:16px}.driver-layout .badge{min-width:0}
 .driver-identity{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:0 0 20px}.driver-identity svg{width:20px;height:20px}

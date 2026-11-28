@@ -39,6 +39,12 @@ html.kbd-open #management-phone .management-content { bottom: 6px; }
 }
 #management-phone .management-sub-back { margin-bottom: 10px; display: flex; align-items: center; }
 #management-phone .management-sub-back .v2p-pill-btn { min-height: 34px; padding: 5px 12px; }
+#management-phone .phone-order-filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+#management-phone .phone-order-filters input,
+#management-phone .phone-order-filters select {
+  width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid var(--rim); background: var(--nested); color: var(--ink); font-size: 16px;
+}
 #management-phone .v2p-stack { padding-bottom: 12px; }
 #management-phone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; flex-shrink: 0; }
 .management-glass { background-color: var(--v2-sb-bg, var(--small-face)); background-image: var(--face-image); border: 1px solid var(--v2-shell-border, var(--rim)); border-top-color: var(--rim-top); border-left-color: var(--rim-left); box-shadow: var(--refraction); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
