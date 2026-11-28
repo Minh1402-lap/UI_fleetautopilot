@@ -89,7 +89,12 @@ body.management-phone-active .management-topbar { position: absolute; z-index: 5
 .management-quick .management-row { grid-template-columns: 31px 1fr auto; min-height: 62px; }
 .management-quick .management-row-icon { width: 30px; height: 30px; }
 .management-quick .management-row small { display: none; }
-.management-empty { min-height: min(540px, calc(100dvh - 180px)); border-radius: 22px; padding: 32px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.management-empty {
+  min-height: min(540px, calc(100dvh - 180px)); border-radius: 22px; padding: 32px 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  --ink: var(--v2-dark-ink, #e8eef4); --muted: var(--v2-dark-muted, #a9b5c4);
+  background: var(--v2-dark-bg, var(--surface)); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--ink);
+}
 .management-empty-icon { width: 58px; height: 58px; display: grid; place-items: center; border: 1px solid var(--rim); border-radius: 17px; background: var(--nested); }
 #management-phone .management-empty-icon svg { width: 30px; height: 30px; }
 .management-empty h1 { margin: 18px 0 7px; font-size: 21px; }

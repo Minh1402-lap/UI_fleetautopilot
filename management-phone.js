@@ -269,7 +269,40 @@
         ${glassCard('Trạng thái kết nối', '<p class="management-copy">Chưa có nguồn GPS Taris (chu kỳ 10 phút) để hiển thị xe hoặc hành trình.</p>', 'activity')}
       </div>`;
     }
+    if (screen === 'help-recovery') {
+      const rec = readGov().recovery || [];
+      const rows = rec.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || 'Tài khoản')}</strong><small>${r.kind === 'username' ? 'Quên tên TK' : 'Quên mật khẩu'} · ${esc(r.submittedBy || 'Điều phối')}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Đã cấp mã' : 'Chờ System Admin'}</span></div>`).join('');
+      return glassCard('Hỗ trợ gửi quên mật khẩu', `<button type="button" class="primary" data-workflow-action="help-recovery">Gửi yêu cầu mới</button>${rows || '<p class="management-copy management-card-note">Chưa có yêu cầu khôi phục nào.</p>'}`, 'switch-account');
+    }
+    if (screen === 'fleet') {
+      const s = snapshot();
+      const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
+      const rows = s.vehicles.map(v => {
+        const drv = s.drivers.find(d => d.id === v.driverId);
+        const active = activeOrders.find(o => o.plate === v.plate);
+        const st = active ? `Đang chạy ${active.id}` : v.availability === 'maintenance' ? 'Bảo trì' : v.availability === 'awaiting_check' ? 'Chờ duyệt sẵn sàng' : 'Sẵn sàng';
+        const badgeKey = active ? 'running' : v.availability === 'maintenance' ? 'neutral' : v.availability === 'awaiting_check' ? 'pending' : 'completed';
+        return `<div class="role-row"><div><strong>${esc(v.plate)} · ${esc(v.type)}</strong><small>${esc(drv?.name || 'Chưa gắn tài xế')} · ${esc(v.capacityText || '')}</small></div><span class="badge" data-status="${badgeKey}">${esc(st)}</span></div>`;
+      }).join('');
+      return glassCard(`Xe & tài xế (${s.vehicles.length})`, rows || '<p class="management-copy">Chưa có dữ liệu xe.</p>', 'truck');
+    }
+    if (screen === 'reports') {
+      const orders = snapshot().orders;
+      const done = orders.filter(o => o.status === 'completed').length;
+      const running = orders.filter(o => ['assigned', 'running'].includes(o.status)).length;
+      const pending = orders.filter(o => o.status === 'pending').length;
+      return glassCard('Báo cáo đơn hàng mẫu', `<div class="management-metrics">${metric('Hoàn thành', done)}${metric('Đang chạy', running)}${metric('Chờ xe', pending)}</div>` + orderRows(orders), 'chart');
+    }
     if (screen === 'more') return dispatchMore();
+    if (screen === 'maintenance') {
+      const gov = readGov();
+      const maint = gov.maintenance || [];
+      const support = gov.support || [];
+      const maintRows = maint.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || 'Hệ thống')}</strong><small>${esc(r.text)} · ${esc(r.requestedBy || r.by || 'Admin')}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Hoàn thành' : r.status === 'escalated' ? 'Đã chuyển dev' : 'Chờ System Admin'}</span></div>`).join('');
+      const supRows = support.map(x => `<div class="role-row"><div><strong>${esc(x.id)}</strong><small>${esc(x.text)}</small></div></div>`).join('');
+      return glassCard(`Yêu cầu bảo trì (${maint.length})`, `<button type="button" class="primary" data-role-action="request-new">Tạo yêu cầu bảo trì</button>${maintRows || '<p class="management-copy management-card-note">Chưa có yêu cầu bảo trì.</p>'}`, 'gear')
+        + glassCard(`Thông báo khóa TK & bảo mật (${support.length})`, supRows || '<p class="management-copy">Chưa có thông báo.</p>', 'alert');
+    }
     const pages = {
       assignment: ['Điều phối', 'Đơn chờ và xe đủ điều kiện (công bằng trước, tuyến sau) sẽ hiển thị khi kết nối dịch vụ.', 'truck', 'overview'],
       'new-order': ['Tiếp nhận đơn từ Sale', 'Biểu mẫu tiếp nhận (nhóm ưu tiên, đơn vị viên/kg/m³, ≤100 km) cần nguồn lưu phía máy chủ.', 'order', 'orders'],
@@ -312,6 +345,15 @@
     if (screen === 'role-review') return glassCard('Yêu cầu đổi vai trò', window.FleetGovernance.adminRoleReview(), 'switch-account');
     if (screen === 'reports') return glassCard('Tra cứu đơn mẫu', orderRows(snapshot().orders), 'order');
     if (screen === 'activity') return glassCard('Nhật ký vận hành', snapshot().activity.map(a => `<div class="role-row"><div><strong>${esc(a.text)}</strong><small>${esc(a.actor)} · ${esc(a.detail)}</small></div></div>`).join('') || '<p>Chưa có hoạt động.</p>', 'activity');
+    if (screen === 'maintenance') {
+      const gov = readGov();
+      const maint = gov.maintenance || [];
+      const support = gov.support || [];
+      const maintRows = maint.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || 'Hệ thống')}</strong><small>${esc(r.text)} · ${esc(r.requestedBy || r.by || 'Admin')}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Hoàn thành' : r.status === 'escalated' ? 'Đã chuyển dev' : 'Chờ System Admin'}</span></div>`).join('');
+      const supRows = support.map(x => `<div class="role-row"><div><strong>${esc(x.id)}</strong><small>${esc(x.text)}</small></div></div>`).join('');
+      return glassCard(`Yêu cầu bảo trì (${maint.length})`, `<button type="button" class="primary" data-role-action="request-new">Tạo yêu cầu bảo trì</button>${maintRows || '<p class="management-copy management-card-note">Chưa có yêu cầu bảo trì.</p>'}`, 'gear')
+        + glassCard(`Thông báo khóa TK & bảo mật (${support.length})`, supRows || '<p class="management-copy">Chưa có thông báo.</p>', 'alert');
+    }
     const pages = {
       activity: ['Nhật ký hoạt động Điều phối', 'Lịch sử phân công và hoàn thành của Điều phối viên (chỉ đọc). Admin không duyệt phân công hay đổi role tài khoản.', 'activity', 'overview'],
       reports: ['Báo cáo 6T/12T & Tra cứu đơn', 'Thống kê đơn theo tháng và tra cứu toàn công ty (chỉ đọc, không suy ra doanh thu).', 'chart', 'more'],
