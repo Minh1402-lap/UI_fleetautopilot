@@ -976,15 +976,33 @@
   }
 
   if (window.visualViewport) {
+    const pinTop = () => {
+      if (matchMedia('(max-width: 759px)').matches) window.scrollTo(0, 0);
+    };
     const syncVv = () => {
       const vv = window.visualViewport;
-      document.documentElement.style.setProperty('--vvt', `${Math.max(0, vv.offsetTop)}px`);
       document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
-      const kbd = matchMedia('(max-width: 759px)').matches && vv.height < window.innerHeight * 0.78;
+      const isMob = matchMedia('(max-width: 759px)').matches;
+      const focused = document.activeElement?.matches('input, textarea') && document.activeElement.closest('#driver-phone, #management-phone');
+      const kbd = isMob && (vv.height < window.innerHeight * 0.78 || Boolean(focused));
       document.documentElement.classList.toggle('kbd-open', kbd);
+      if (kbd) pinTop();
     };
     window.visualViewport.addEventListener('resize', syncVv);
     window.visualViewport.addEventListener('scroll', syncVv);
+    document.addEventListener('focusin', (e) => {
+      if (!matchMedia('(max-width: 759px)').matches) return;
+      if (!e.target.matches?.('input, textarea') || !e.target.closest('#driver-phone, #management-phone')) return;
+      syncVv();
+      pinTop();
+      setTimeout(pinTop, 60);
+      setTimeout(pinTop, 240);
+      const log = e.target.closest('.phone-chat-shell, .panel')?.querySelector('.phone-chat-scroll, .ticket-messages');
+      if (log) setTimeout(() => { log.scrollTop = log.scrollHeight; }, 80);
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(syncVv, 80);
+    });
     syncVv();
   }
 
