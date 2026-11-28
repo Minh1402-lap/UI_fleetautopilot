@@ -19,11 +19,16 @@ html.kbd-open #management-phone .management-content { bottom: 6px; }
 #management-phone .v2-ai-chip,
 #management-phone .v2p-veh,
 #management-phone .v2p-row { min-height: 0; }
+#management-phone .v2p-btn {
+  background: var(--v2-dark-bg, #131c26) !important;
+  color: var(--v2-dark-ink, #f1f5f9) !important;
+  border: 1px solid var(--v2-dark-border, rgba(255, 255, 255, 0.2)) !important;
+}
 #management-phone .v2p-veh[aria-pressed="true"] {
-  background: var(--v2-btn-bg, var(--action));
-  color: var(--v2-btn-ink, #fff);
-  border: 2px solid var(--v2-accent, var(--action));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--v2-accent, var(--action)) 28%, transparent);
+  background: color-mix(in srgb, var(--v2-dark-bg, #131c26) 88%, var(--v2-accent, #3b82f6) 12%) !important;
+  color: var(--v2-dark-ink, #f1f5f9) !important;
+  border: 2px solid var(--v2-accent, var(--action)) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
 }
 #management-phone .v2p-row[aria-pressed="true"] {
   border-color: var(--v2-accent, var(--action));
