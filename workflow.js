@@ -223,9 +223,13 @@
     ticketId = shownTicketId;
     const newBtn = r === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : ['dispatch', 'admin', 'admin_system'].includes(r) ? btn('+ Mở kênh', 'dispatch-new-ticket', '', 'primary') : '';
     const leftTools = `<div class="ticket-panel-tools"><select id="ticket-filter" aria-label="Trạng thái ticket"><option value="open" ${filter === 'open' ? 'selected' : ''}>Đang mở</option><option value="closed" ${filter === 'closed' ? 'selected' : ''}>Đã đóng</option><option value="all" ${filter === 'all' ? 'selected' : ''}>Tất cả</option></select>${newBtn}</div>`;
+    const themeSel = (() => {
+      const cur = document.documentElement.dataset.theme || 'light';
+      return `<select class="ticket-chat-theme" data-chat-theme aria-label="Chọn màu nền">${[['light', 'Sáng'], ['dark', 'Tối'], ['amber', 'Đen hổ phách'], ['moss', 'Rêu Lime']].map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    })();
     const isPhoneThread = Boolean(mount && ticket);
     const rightTools = isPhoneThread
-      ? `<div class="ticket-panel-tools">${btn('Quay lại', 'leave-tickets')}</div>`
+      ? `<div class="ticket-panel-tools">${themeSel}${btn('Quay lại', 'leave-tickets')}</div>`
       : `<div class="ticket-panel-tools">${canCloseTicket(ticket, r) ? `${btn('Đóng ticket', 'ticket-close', ticket.id)}${ticket.order && r === 'dispatch' ? btn(`Xử lý ${ticket.order}`, 'trip-exception', ticket.order) : ''}` : ''}${btn('Quay lại', 'leave-tickets')}</div>`;
     const back = isPhoneThread ? btn('← Kênh', 'ticket-select') : '';
     const scroll = view.querySelector('.ticket-messages');
@@ -1049,6 +1053,11 @@
     if (marker && ['Enter', ' '].includes(e.key)) { e.preventDefault(); adminPlate = marker.dataset.id; roles.render(); }
   });
   document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-chat-theme]')) {
+      const sel = document.querySelector('#theme-select');
+      if (sel) { sel.value = e.target.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
     if (e.target.id === 'ticket-filter') { filter = e.target.value; gotoTickets(); }
     if (e.target.id === 'ticket-chat-photo') {
       const file = e.target.files?.[0];

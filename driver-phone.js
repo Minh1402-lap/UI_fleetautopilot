@@ -290,10 +290,13 @@
             </form>`
           : '<p class="phone-waiting">Ticket đã đóng (chỉ đọc).</p>';
 
+      const curTheme = document.documentElement.dataset.theme || 'light';
+      const chatThemeSel = `<select class="phone-chat-theme" data-chat-theme aria-label="Chọn màu nền">${[['light', 'Sáng'], ['dark', 'Tối'], ['amber', 'Đen hổ phách'], ['moss', 'Rêu Lime']].map(([v, l]) => `<option value="${v}" ${v === curTheme ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
       return `<section class="phone-secondary phone-chat-shell phone-glass">
         <div class="phone-chat-head">
           <button type="button" class="phone-mini-btn" data-phone-action="back-channels">← Kênh</button>
           <div class="phone-chat-title"><strong>#${esc(activeTicket.code)} · ${esc(activeTicket.kind)}</strong><small>${esc(activeTicket.plate || '—')}</small></div>
+          ${chatThemeSel}
           <span class="badge" data-status="${activeTicket.status === 'open' ? 'pending' : 'completed'}">${activeTicket.status === 'open' ? 'Đang mở' : 'Đã đóng'}</span>
         </div>
         <div class="phone-chat-scroll" role="log" aria-label="Nội dung trao đổi">${msgsHtml}</div>

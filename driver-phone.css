@@ -223,14 +223,11 @@ html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
 .phone-chat-title strong { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone-chat-title small { display: block; font-size: 11px; color: var(--muted); }
 .phone-chat-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-/* Phân biệt khung chat: đối phương màu sáng hơn (trái), của mình màu đậm hơn (phải) theo chủ đề nền */
-.phone-msg { max-width: 88%; padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.20); color: var(--ink); font-size: 13px; }
-:root[data-theme="light"] .phone-msg { background: rgba(255, 255, 255, 0.72); border-color: rgba(88, 106, 119, 0.32); }
-.phone-msg.is-me { margin-left: auto; background: color-mix(in srgb, var(--action) 18%, #0f172a); border-color: color-mix(in srgb, var(--action) 44%, var(--rim)); }
-:root[data-theme="light"] .phone-msg.is-me { background: color-mix(in srgb, var(--action) 16%, rgba(30, 41, 59, 0.12)); border-color: color-mix(in srgb, var(--action) 42%, var(--rim)); }
-:root[data-theme="amber"] .phone-msg.is-me { background: color-mix(in srgb, var(--action) 20%, #141009); }
-:root[data-theme="moss"] .phone-msg.is-me { background: color-mix(in srgb, var(--action) 20%, #121b09); }
-.phone-msg-head strong { font-size: 11px; color: var(--ink); }
+/* Phân biệt khung chat đúng cặp màu Mẫu 2: đối phương nền sáng (--v2-light-bg), của mình nền đậm (--v2-dark-bg) */
+.phone-msg { max-width: 88%; padding: 9px 11px; border-radius: 14px; background: var(--v2-light-bg, rgba(226, 232, 240, 0.92)); border: 1px solid var(--v2-light-border, rgba(255, 255, 255, 0.72)); color: var(--v2-light-ink, #0f172a); font-size: 13px; }
+.phone-msg.is-me { margin-left: auto; background: var(--v2-dark-bg, linear-gradient(145deg, rgba(24, 30, 40, 0.90), rgba(15, 19, 27, 0.94))); border-color: var(--v2-dark-border, rgba(255, 255, 255, 0.16)); color: var(--v2-dark-ink, #f1f5f9); }
+.phone-msg-head strong { font-size: 11px; color: inherit; }
+.phone-chat-theme { min-height: 32px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--rim); background: var(--nested); color: var(--ink); font: inherit; font-size: 11px; font-weight: 600; max-width: 92px; }
 .phone-msg p { margin: 3px 0 0; line-height: 1.45; }
 .phone-reply-box { display: flex; flex-direction: column; gap: 6px; }
 .phone-reply-tools { display: flex; gap: 6px; flex-wrap: wrap; }
