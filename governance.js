@@ -18,7 +18,7 @@
   const seed = () => ({
     version: 2,
     changes: [
-      { id: 'Q-ADMIN-01', userId: 'U3', name: 'Lê Hoàng Nam', before: 'dispatch', after: 'admin', reason: 'Đề xuất bổ sung dự phòng Quản lý vận hành', requestedBy: 'Phạm Huy Hoàng', at: '2026-11-16T02:15:00.000Z', status: 'designated', result: 'Chờ người công ty chỉ định duyệt (System Admin không tự duyệt role quản trị).' },
+      { id: 'Q-ADMIN-01', userId: 'U3', name: 'Lê Hoàng Nam', before: 'dispatch', after: 'admin', reason: 'Đề xuất bổ sung dự phòng Quản lý vận hành', requestedBy: 'Phạm Huy Hoàng', at: '2026-11-16T02:15:00.000Z', status: 'done', result: 'System Admin đã thực hiện trực tiếp kèm audit log.' },
     ],
     recovery: [
       { id: 'KP-001', kind: 'password', target: 'Tài xế Bình (binh.tx)', submittedBy: 'Lê Hoàng Nam (Điều phối hỗ trợ)', note: 'Tài xế gọi báo quên mật khẩu tại bãi xe', at: '2026-11-16T03:15:00.000Z', status: 'pending', result: '' },
@@ -214,27 +214,19 @@
     modal('Đổi vai trò tài khoản · ' + u.name,
       `<form class="role-form">
         ${details([['Tài khoản', `${u.name} (${u.username || u.id})`], ['Vai trò hiện tại', names[u.role]]])}
-        <label>Vai trò mới<select name="role">${Object.entries(names).filter(([r]) => r !== u.role).map(([r, n]) => `<option value="${r}">${n}${ordinary(r) ? ' (System Admin thực hiện trực tiếp)' : ' (Cần người công ty chỉ định duyệt)'}</option>`).join('')}</select></label>
+        <label>Vai trò mới<select name="role">${Object.entries(names).filter(([r]) => r !== u.role && r !== 'admin_system').map(([r, n]) => `<option value="${r}">${n} (System Admin thực hiện trực tiếp)</option>`).join('')}</select></label>
         ${field('Lý do thay đổi (bắt buộc ghi nhật ký)', 'reason')}
-        ${note('Đổi giữa Tài xế ↔ Điều phối được System Admin thực hiện ngay kèm audit log trước→sau. Nâng lên Admin / System Admin bắt buộc chờ người công ty chỉ định duyệt (cấm tự nâng quyền).')}
+        ${note('System Admin được đổi trực tiếp giữa Tài xế ↔ Điều phối ↔ Quản lý vận hành (Admin) kèm audit log. Không đổi tài khoản hiện có lên System Admin; muốn lên cần cấp tài khoản mới.')}
         <button class="primary">Xác nhận đổi vai trò</button>
       </form>`,
       (f) => {
         const after = f.get('role'), reason = String(f.get('reason') || '').trim();
-        if (roles.role() !== 'admin_system' || !names[after] || after === u.role || !reason || u.id === 'U4') return false;
+        if (roles.role() !== 'admin_system' || !names[after] || after === 'admin_system' || after === u.role || !reason || u.id === 'U4') return false;
         const before = u.role;
-        if (ordinary(after) && ordinary(before)) {
-          u.role = after;
-          roles.save();
-          log('Đổi vai trò thường (trực tiếp)', names[before], names[after] + ' · ' + reason, u.id);
-          api.toast(`Đã đổi vai trò ${u.name}: ${names[before]} → ${names[after]}.`);
-        } else {
-          const c = { id: uid('Q'), userId: u.id, name: u.name, before, after, reason, requestedBy: actors.admin_system, at: now(), status: 'designated', result: 'Chờ người công ty chỉ định duyệt (cấm tự nâng/đổi role quản trị).' };
-          state.changes.unshift(c);
-          save();
-          log('Đề nghị đổi role quản trị (chờ chỉ định duyệt)', names[before], names[after], c.id, { requestedBy: c.requestedBy });
-          api.toast('Đã chuyển sang cổng chờ người công ty chỉ định duyệt (cấm tự duyệt role quản trị).');
-        }
+        u.role = after;
+        roles.save();
+        log('Đổi vai trò (System Admin trực tiếp)', names[before], names[after] + ' · ' + reason, u.id);
+        api.toast(`Đã đổi vai trò ${u.name}: ${names[before]} → ${names[after]}.`);
       }
     );
   }
@@ -244,10 +236,10 @@
       `<form class="role-form">
         ${field('Họ tên người nhận', 'name')}
         ${field('Tên đăng nhập', 'username')}
-        <label>Vai trò<select name="role"><option value="driver">Tài xế (Tài khoản + Mật khẩu)</option><option value="dispatch">Điều phối (Tài khoản + Mật khẩu)</option></select></label>
+        <label>Vai trò<select name="role"><option value="driver">Tài xế (Tài khoản + Mật khẩu)</option><option value="dispatch">Điều phối (Tài khoản + Mật khẩu)</option><option value="admin">Quản lý vận hành (Admin)</option><option value="admin_system">Quản trị hệ thống (System Admin)</option></select></label>
         ${field('Ghi chú bàn giao', 'reason')}
         <p class="form-error" id="governance-error" hidden></p>
-        ${note('Cấp tài khoản thường không cần Admin duyệt. Tài khoản quản trị (Admin/System Admin) cần người công ty chỉ định duyệt riêng và bắt buộc Passkey.')}
+        ${note('System Admin cấp trực tiếp tài khoản mới cho cả 4 vai trò kèm nhật ký hệ thống, không cần Admin duyệt.')}
         <button class="primary">Cấp tài khoản & mật khẩu tạm</button>
       </form>`,
       (f, form) => {
