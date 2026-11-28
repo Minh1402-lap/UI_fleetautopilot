@@ -113,6 +113,7 @@
     health: ['Tổng quan hệ thống', 'activity'],
     accounts: ['Quản trị', 'layers'],
     maintenance: ['Bảo trì & tác vụ nền', 'gear'],
+    tickets: ['Kênh ticket', 'message'],
     connections: ['Kết nối Taris & IMEI', 'pin'],
     data: ['Kiểm tra dữ liệu', 'layers'],
     controls: ['Điều khiển chức năng', 'gear'],
@@ -382,12 +383,57 @@
 
     if (action === 'system-page' && r === 'admin_system' && systemPages[id]) {
       const url = new URL(location.href);
-      url.searchParams.set('system_page', id);
-      url.searchParams.delete('flow');
-      history.pushState(null, '', url);
-      roles.render();
+      if (id === 'tickets') {
+        url.searchParams.set('flow', 'tickets');
+        url.searchParams.delete('system_page');
+        history.pushState(null, '', url);
+        window.FleetWorkflow?.sync?.();
+      } else {
+        url.searchParams.set('system_page', id);
+        url.searchParams.delete('flow');
+        history.pushState(null, '', url);
+        roles.render();
+      }
       window.scrollTo(0, 0);
       $('#main').focus({ preventScroll: true });
+    }
+    if (action === 'admin-propose-role' && r === 'admin') {
+      const roleNames = { driver: 'Tài xế', dispatch: 'Điều phối', admin: 'Quản lý vận hành' };
+      const users = roles.snapshot().users.filter((x) => !x.deleted && x.role !== 'admin_system');
+      modal('Tạo yêu cầu đổi vai trò',
+        `<form class="role-form">
+          <label>Tài khoản<select name="userId">${users.map((x) => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(roleNames[x.role] || x.role)})</option>`).join('')}</select></label>
+          <label>Vai trò đề xuất<select name="after">${Object.entries(roleNames).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+          ${field('Lý do đề xuất', 'reason')}
+          ${note('Admin gửi đề xuất để System Admin kiểm tra và thực hiện trực tiếp.')}
+          <button class="primary">Gửi sang System Admin</button>
+        </form>`,
+        (f) => {
+          const target = users.find((x) => x.id === f.get('userId'));
+          const after = f.get('after');
+          const reason = String(f.get('reason') || '').trim();
+          if (!target || !roleNames[after] || !reason || target.role === after) {
+            api.toast('Chọn vai trò mới khác vai trò hiện tại và nhập lý do.');
+            return false;
+          }
+          const req = {
+            id: 'Q-' + String(state.changes.length + 1).padStart(2, '0'),
+            userId: target.id,
+            name: target.name,
+            before: target.role,
+            after,
+            reason,
+            requestedBy: actors.admin,
+            at: now(),
+            status: 'pending',
+            result: 'Admin đề xuất, chờ System Admin xử lý.',
+          };
+          state.changes.unshift(req);
+          save();
+          log('Admin đề xuất đổi vai trò', roleNames[target.role], roleNames[after], req.id);
+          api.toast('Đã gửi yêu cầu đổi vai trò sang System Admin.');
+        }
+      );
     }
     if (action === 'provision' && r === 'admin_system') provision();
     if (action === 'role-request' && r === 'admin_system' && u && u.id !== 'U4') requestRole(u);
@@ -485,6 +531,6 @@
       }
     } catch {}
   });
-  window.FleetGovernance = { snapshot: () => state, save, submitRecovery, resolveRecovery, requestRole, provision, editImei, openSupportGrant, log, adminRoleReview: () => roles.role() === 'admin' ? changesMarkup() : '' };
+  window.FleetGovernance = { snapshot: () => state, save, submitRecovery, resolveRecovery, requestRole, provision, editImei, openSupportGrant, log, adminRoleReview: () => roles.role() === 'admin' ? `<button type="button" class="primary" data-gov="admin-propose-role" style="margin-bottom:12px;">Tạo yêu cầu đổi vai trò</button>` + changesMarkup() : '' };
   render();
 })();
