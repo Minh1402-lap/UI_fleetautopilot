@@ -378,13 +378,14 @@
       const maint = gov.maintenance || [];
       const changes = gov.changes || [];
       const maintRows = maint.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || 'Hệ thống')}</strong><small>${esc(r.text)} · ${esc(r.requestedBy || r.by || 'Admin')}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Hoàn thành' : r.status === 'escalated' ? 'Đã chuyển dev' : 'Chờ xử lý'}</span></div>`).join('');
-      const changeRows = changes.map(c => `<div class="role-row"><div><strong>${esc(c.id)} · Đổi vai trò</strong><small>${esc(c.targetName || c.user || '—')}: ${esc(c.from || '—')} → ${esc(c.to || '—')}</small></div><span class="badge" data-status="${c.status === 'applied' ? 'completed' : 'pending'}">${esc(c.status)}</span></div>`).join('');
+      const changeStatus = { designated: 'Chờ công ty duyệt', done: 'Đã thực hiện', rejected: 'Đã từ chối', pending: 'Chờ duyệt', approved: 'Đã duyệt', applied: 'Đã áp dụng' };
+      const changeRows = changes.map(c => `<div class="role-row"><div><strong>${esc(c.id)} · ${esc(c.name || 'Đổi vai trò')}</strong><small>${esc(roleNames[c.before] || c.before || '—')} → ${esc(roleNames[c.after] || c.after || '—')}${c.reason ? ` · ${esc(c.reason)}` : ''}</small></div><span class="badge" data-status="${c.status === 'done' || c.status === 'applied' ? 'completed' : c.status === 'rejected' ? 'neutral' : 'pending'}">${esc(changeStatus[c.status] || 'Chờ xử lý')}</span></div>`).join('');
       return glassCard(`Yêu cầu bảo trì (${maint.length})`, maintRows || '<p class="management-copy">Chưa có yêu cầu bảo trì.</p>', 'gear')
         + glassCard(`Yêu cầu đổi vai trò (${changes.length})`, changeRows || '<p class="management-copy">Chưa có yêu cầu đổi vai trò.</p>', 'switch-account');
     }
     if (screen === 'recovery') {
       const list = gov.recovery || [];
-      const rows = list.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.username || r.name || 'Tài khoản')}</strong><small>${esc(r.channel || 'Hàng chờ System Admin')} · ${formatShortTime(r.at)}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Đã cấp mã' : 'Chờ xác minh'}</span></div>`).join('');
+      const rows = list.map(r => `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || r.username || r.name || 'Tài khoản')}</strong><small>${r.kind === 'username' ? 'Quên tên TK' : 'Quên mật khẩu'} · ${esc(r.submittedBy || 'Hàng chờ System Admin')} · ${formatShortTime(r.at)}</small></div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Đã cấp mã' : 'Chờ xác minh'}</span></div>`).join('');
       return glassCard(`Khôi phục truy cập (${list.length})`, rows || '<p class="management-copy">Hiện không có yêu cầu khôi phục nào trong hàng chờ.</p>', 'order');
     }
     if (screen === 'connections') {
