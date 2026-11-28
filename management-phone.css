@@ -6,7 +6,7 @@ body.management-phone-active .sidebar { display: none !important; }
 body.management-phone-active .app { margin: 0; width: 100%; max-width: none; }
 body.management-phone-active #main { padding: 0; margin: 0; }
 html:has(body.management-phone-active), body.management-phone-active { width: 100% !important; height: 100% !important; overflow: hidden !important; overscroll-behavior: none !important; }
-#management-phone { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
+#management-phone { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--ink); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
 html.kbd-open #management-phone .management-nav { display: none; }
 html.kbd-open #management-phone .management-content { bottom: 6px; }
 /* Khi vào khung chat ticket, ẩn topbar và nút quay lại cấp danh sách để nhường chiều cao cho hội thoại */
