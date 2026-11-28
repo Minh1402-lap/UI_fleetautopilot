@@ -117,36 +117,12 @@
     </section>`;
   }
 
-  function v2MapCard(title, countText, mapOrder, vehicles) {
-    return `<section class="v2p-card v2p-light v2p-hero">
-      <div class="v2p-hd"><h2>${esc(title)}</h2><span class="v2p-pill">${esc(countText)}</span></div>
-      <div class="v2p-map">
-        <svg viewBox="0 0 360 155" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="var(--v2-map-road)" stroke-width="1.2">
-            <path d="M-10 42 L110 12 L230 52 L370 18"/>
-            <path d="M-10 105 L110 72 L240 112 L370 72"/>
-            <path d="M60 -5 L130 165 M185 -5 L245 165 M295 -5 L345 130"/>
-          </g>
-          <path d="M210 -10 C195 30 250 35 235 72 C220 105 265 120 275 165" fill="none" stroke="var(--v2-map-river)" stroke-width="18" stroke-linecap="round"/>
-          <path d="M68 48 C98 78 138 102 182 118 C220 96 258 72 302 52" fill="none" stroke="var(--v2-route)" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="68" cy="48" r="5" fill="var(--v2-route)"/>
-          <circle cx="302" cy="52" r="5" fill="var(--v2-route)"/>
-        </svg>
-        <span class="v2p-pin" style="left:8%;top:12%">${esc(mapOrder?.from || 'Điểm lấy mẫu')}</span>
-        <span class="v2p-pin" style="right:6%;top:14%">${esc(mapOrder?.to || 'Điểm giao mẫu')}</span>
-        <span class="v2p-pin" style="left:26%;bottom:12%"><span class="v2-dot v2-dot-green"></span>${esc(vehicles[0]?.plate || '51C-732.18')}</span>
-      </div>
-    </section>`;
-  }
-
   function adminOverview() {
     const s = snapshot();
     const rSnap = window.FleetRoles?.snapshot?.() || { audit: [] };
     const gov = readGov();
     const openTickets = readTickets().filter(t => t.status === 'open');
     const pendingOrders = s.orders.filter(o => o.status === 'pending');
-    const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
-    const mapOrder = pendingOrders.find(o => o.id === s.selectedOrder) || activeOrders[0] || pendingOrders[0];
     const days = [...new Set(s.orders.map(o => o.day))].sort();
     const lastMonth = (days[days.length - 1] || '2026-11-16').slice(0, 7);
     const months = Array.from({ length: 6 }, (_, i) => {
@@ -157,7 +133,6 @@
     const series = months.map(m => ({ label: `T${Number(m.slice(5))}`, total: s.orders.filter(o => o.day.startsWith(m)).length }));
     const peak = Math.max(2, ...series.map(x => x.total));
     return `<div class="v2p-stack">
-      ${v2MapCard('Bản đồ đội xe toàn công ty', `${s.vehicles.filter(v => v.availability !== 'maintenance').length} xe hoạt động`, mapOrder, s.vehicles)}
       <div class="v2p-kpis">
         <div class="v2p-kpi v2-kpi-blue"><span>Tổng đơn</span><strong>${String(s.orders.length).padStart(2, '0')}</strong></div>
         <div class="v2p-kpi v2-kpi-amber"><span>Bảo trì</span><strong>${String((gov.maintenance || []).filter(m => m.status === 'approved').length).padStart(2, '0')}</strong></div>
@@ -185,14 +160,19 @@
     const pendingOrders = s.orders.filter(o => o.status === 'pending');
     const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
     const readyVehicles = s.vehicles.filter(v => v.availability === 'ready' && !activeOrders.some(o => o.plate === v.plate));
-    const mapOrder = pendingOrders.find(o => o.id === s.selectedOrder) || activeOrders[0] || pendingOrders[0];
+    const activeCount = s.vehicles.filter(v => v.availability !== 'maintenance').length;
     const focusOrder = pendingOrders.find(o => o.id === s.selectedOrder) || pendingOrders[0];
     const v0 = readyVehicles[0] || s.vehicles[0];
     const vWarn = s.vehicles.find(v => v.gps === 'stale' || v.gps === 'offline') || s.vehicles[1] || s.vehicles[0];
     const st0 = v0 && activeOrders.some(o => o.plate === v0.plate) ? 'Đang chạy' : v0?.availability === 'maintenance' ? 'Bảo trì' : 'Sẵn sàng nhận đơn';
     const st1 = vWarn?.gps === 'offline' ? 'Mất tín hiệu GPS' : vWarn?.gps === 'stale' ? 'Cần kiểm tra GPS' : 'Có tín hiệu GPS';
     return `<div class="v2p-stack">
-      ${v2MapCard('Bản đồ đội xe', `${s.vehicles.filter(v => v.availability !== 'maintenance').length} xe hoạt động`, mapOrder, s.vehicles)}
+      <section class="v2p-card v2p-light v2p-act">
+        <div class="v2p-act-top">
+          <div><strong>Bản đồ đội xe (${activeCount} xe hoạt động)</strong><small>Xem vị trí và tuyến đường trên trang bản đồ riêng</small></div>
+          <button type="button" class="v2p-btn" data-management-screen="gps">Mở bản đồ</button>
+        </div>
+      </section>
       <div class="v2p-kpis">
         <div class="v2p-kpi v2-kpi-amber"><span>Chờ xe</span><strong>${String(pendingOrders.length).padStart(2, '0')}</strong></div>
         <div class="v2p-kpi v2-kpi-blue"><span>Đang chạy</span><strong>${String(activeOrders.length).padStart(2, '0')}</strong></div>
@@ -258,7 +238,17 @@
     if (screen === 'assignment') return dispatchAssignment();
     if (screen === 'tickets') return ticketWorkspace();
     if (screen === 'evidence') return glassCard('Kiểm bằng chứng', orderRows(snapshot().orders.filter(o => ['assigned', 'running'].includes(o.status)), true), 'camera');
-    if (screen === 'gps') return `${glassCard('Theo dõi GPS', routeMap(), 'pin', 'management-map-card')}${glassCard('Trạng thái kết nối', '<p class="management-copy">Chưa có nguồn GPS Taris (chu kỳ 10 phút) để hiển thị xe hoặc hành trình.</p>', 'activity')}`;
+    if (screen === 'gps') {
+      const pendingCount = snapshot().orders.filter(o => o.status === 'pending').length;
+      return `${glassCard('Bản đồ đội xe & GPS', routeMap(), 'pin', 'management-map-card')}
+        <section class="v2p-card v2p-light v2p-act">
+          <div class="v2p-act-top">
+            <div><strong>Điều phối xe nhanh</strong><small>${pendingCount} đơn đang chờ phân xe</small></div>
+            <button type="button" class="v2p-btn" data-management-screen="assignment">Điều phối xe</button>
+          </div>
+        </section>
+        ${glassCard('Trạng thái kết nối', '<p class="management-copy">Chưa có nguồn GPS Taris (chu kỳ 10 phút) để hiển thị xe hoặc hành trình.</p>', 'activity')}`;
+    }
     if (screen === 'more') return dispatchMore();
     const pages = {
       assignment: ['Điều phối', 'Đơn chờ và xe đủ điều kiện (công bằng trước, tuyến sau) sẽ hiển thị khi kết nối dịch vụ.', 'truck', 'overview'],
