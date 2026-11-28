@@ -219,9 +219,10 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
     grid-column: 1 / 4;
     grid-row: 2;
     width: 100%;
-    height: 38px;
-    min-height: 38px;
-    padding: 9px 12px;
+    height: 40px;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 16px;
   }
   #management-phone [data-phone-ticket-workspace] .ticket-send-btn {
     grid-column: 4;

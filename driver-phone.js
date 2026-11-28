@@ -475,7 +475,7 @@
     const dark = document.documentElement.dataset.theme === 'dark';
     const toggle = root.querySelector('[data-phone-action="theme"]');
     if (!toggle) return;
-    toggle.innerHTML = icon(dark ? 'sun' : 'moon');
+    toggle.innerHTML = `${icon(dark ? 'moon' : 'sun')}<span>${dark ? 'Tối' : 'Sáng'}</span>`;
     toggle.setAttribute('aria-label', dark ? 'Chuyển sang nền Sáng' : 'Chuyển sang nền Tối');
   }
 

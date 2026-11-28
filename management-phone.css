@@ -47,7 +47,12 @@ body.management-phone-active .management-topbar { position: absolute; z-index: 5
 .management-page.is-current { z-index: 2; transform: translate3d(0, 0, 0); opacity: 1; }
 .management-page.is-incoming { z-index: 2; transform: translate3d(var(--management-enter-x), 0, 0); opacity: .76; pointer-events: none; }
 .management-page.is-outgoing { z-index: 1; transform: translate3d(var(--management-exit-x), 0, 0); opacity: .76; pointer-events: none; }
-.management-card { border-radius: 20px; padding: 14px; margin-bottom: 11px; background: var(--v2-dark-bg, transparent); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--v2-dark-ink, var(--ink)); }
+.management-card {
+  border-radius: 20px; padding: 14px; margin-bottom: 11px;
+  --ink: var(--v2-dark-ink, #e8eef4); --muted: var(--v2-dark-muted, #a9b5c4);
+  --nested: rgba(255, 255, 255, 0.08); --surface: rgba(255, 255, 255, 0.14); --line: rgba(255, 255, 255, 0.16); --rim: rgba(255, 255, 255, 0.24);
+  background: var(--v2-dark-bg, transparent); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--ink);
+}
 .management-card h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--v2-dark-ink, var(--ink)); }
 :root[data-theme=moss] .management-card h2, :root[data-theme=moss] .management-card h2 svg { color: var(--action); }
 .management-metrics, .management-system-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
