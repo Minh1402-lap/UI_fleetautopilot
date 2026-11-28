@@ -17,6 +17,7 @@
   let selectedTicketId = '';
   let ticketView = 'channels';
   let newTicketOpen = false;
+  let notifOpen = false;
   let demoPhotoName = '';
   let phoneGps = null;
   let chatImageUrl = '';
@@ -145,21 +146,48 @@
   }
 
   function mapScreen() {
-    const { o, qty } = ctx();
-    const noticeHtml =
-      o && o.status === 'assigned'
-        ? `<div class="phone-trip-notice phone-glass" role="status" aria-live="polite">
-            <div class="phone-trip-notice-main">
-              <div class="phone-trip-notice-top">
-                <strong>${icon('bell')}Có chuyến mới · ${esc(o.id)}</strong>
-                <span class="badge" data-status="pending">Chờ phản hồi</span>
-              </div>
-              <small>${esc(o.material)} (${esc(qty)}) · ${esc(o.from)} → ${esc(o.to)}</small>
-            </div>
-            <button type="button" class="phone-trip-notice-btn" data-phone-screen="trip">Xem chuyến ›</button>
-          </div>`
-        : '';
-    return `${routeMap(o)}${noticeHtml}<div class="phone-emergency-float">${emergency(true)}<p class="phone-feedback" role="status" id="phone-feedback">${esc(feedbackText)}</p></div>`;
+    const { o } = ctx();
+    return `${routeMap(o)}<div class="phone-emergency-float">${emergency(true)}<p class="phone-feedback" role="status" id="phone-feedback">${esc(feedbackText)}</p></div>`;
+  }
+
+  function notificationsList() {
+    const { o, qty, wf } = ctx();
+    const items = [];
+    if (o && o.status === 'assigned') {
+      items.push({
+        type: 'trip',
+        id: o.id,
+        title: `Đơn / chuyến mới · ${o.id}`,
+        subtitle: `${o.material} (${qty}) · ${o.from} → ${o.to}`,
+        badge: 'Chờ phản hồi',
+        badgeStatus: 'pending',
+      });
+    }
+    const openTickets = (wf ? wf.driverTickets() : []).filter((t) => t.status === 'open');
+    openTickets.forEach((t) => {
+      const last = t.messages?.[t.messages.length - 1];
+      items.push({
+        type: 'ticket',
+        id: t.id,
+        title: `Ticket #${t.code} · ${t.emergency ? 'Khẩn cấp' : t.kind}`,
+        subtitle: last ? `${last.by}: ${last.text || 'Tệp đính kèm'}` : t.description,
+        badge: t.emergency ? 'Khẩn cấp' : 'Đang mở',
+        badgeStatus: t.emergency ? 'neutral' : 'pending',
+      });
+    });
+    return items;
+  }
+
+  function notificationSheet(items) {
+    if (!notifOpen) return '';
+    const rows = items.map((item) => `<button type="button" class="phone-notif-item" data-notif-type="${item.type}" data-notif-id="${esc(item.id)}">
+      <div class="phone-notif-item-head"><strong>${esc(item.title)}</strong><span class="badge" data-status="${item.badgeStatus}">${esc(item.badge)}</span></div>
+      <small>${esc(item.subtitle)}</small>
+    </button>`).join('');
+    return `<section class="phone-notif-sheet phone-glass" role="dialog" aria-label="Thông báo mới">
+      <div class="phone-notif-head"><strong>Thông báo (${items.length})</strong><button type="button" class="phone-notif-close" data-phone-action="close-notif" aria-label="Đóng thông báo">×</button></div>
+      <div class="phone-notif-list">${rows || '<p class="phone-notif-empty">Chưa có đơn mới hay ticket đang mở.</p>'}</div>
+    </section>`;
   }
 
   function tripScreen() {
@@ -367,16 +395,19 @@
     const { drv, veh } = ctx();
     const sub = drv ? `${drv.name}${veh ? ` · ${veh.plate}` : ''}` : 'Tài xế';
     const isDark = document.documentElement.dataset.theme === 'dark';
+    const notifs = notificationsList();
     root.innerHTML = `<div class="v2p-topbar phone-glass" role="banner">
       <a class="v2p-brand" href="?role=driver&phone_view=map${drv ? '&driver=' + encodeURIComponent(drv.id) : ''}" aria-label="Hương Sen — Bản đồ">
         <span class="hs-brand-mark" aria-hidden="true"></span>
         <span>${screenTitle(screen)}<small>${esc(sub)}</small></span>
       </a>
       <div class="v2p-top-actions">
+        <button type="button" class="phone-bell-btn" data-phone-action="toggle-notif" aria-label="Thông báo (${notifs.length})" aria-expanded="${notifOpen}">${icon('bell')}${notifs.length ? '<span class="phone-bell-dot" aria-hidden="true"></span>' : ''}</button>
         <button type="button" class="v2p-pill-btn phone-theme" data-phone-action="theme">${isDark ? 'Tối' : 'Sáng'}</button>
         <a class="v2p-link-btn" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">Vai trò</a>
       </div>
     </div>
+    ${notificationSheet(notifs)}
     ${driverSwitcherBar()}
     <div class="phone-content"><div class="phone-page is-current" data-phone-page="${screen}">${screenContent(screen)}</div></div>
     ${navigation(screen)}`;
@@ -831,7 +862,27 @@
     const button = event.target.closest('button');
     if (!button) return;
 
+    if (button.dataset.notifType) {
+      const nType = button.dataset.notifType;
+      const nId = button.dataset.notifId || '';
+      notifOpen = false;
+      feedbackText = '';
+      const url = new URL(location.href);
+      url.searchParams.delete('flow');
+      if (nType === 'ticket' && nId) {
+        selectedTicketId = nId;
+        ticketView = 'chat';
+        url.searchParams.set('phone_view', 'tickets');
+      } else {
+        url.searchParams.set('phone_view', 'trip');
+      }
+      history.pushState(null, '', url);
+      render();
+      return;
+    }
+
     if (button.dataset.phoneScreen) {
+      notifOpen = false;
       feedbackText = '';
       const url = new URL(location.href);
       url.searchParams.delete('flow');
@@ -845,7 +896,13 @@
     if (!action) return;
     const { api, wf, o, drv, veh } = ctx();
 
-    if (action === 'theme') {
+    if (action === 'toggle-notif') {
+      notifOpen = !notifOpen;
+      render(true);
+    } else if (action === 'close-notif') {
+      notifOpen = false;
+      render(true);
+    } else if (action === 'theme') {
       const select = document.querySelector('#theme-select');
       select.value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       select.dispatchEvent(new Event('change', { bubbles: true }));

@@ -30,6 +30,39 @@ html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
   border: 1px solid var(--v2-shell-border, var(--rim)) !important;
 }
 #driver-phone .v2p-topbar .phone-theme svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+/* Nút chuông thông báo trên màn chính tài xế + chấm báo có đơn/ticket mới */
+#driver-phone .phone-bell-btn {
+  position: relative; min-height: 34px; width: 34px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: rgba(128, 128, 128, 0.22); color: var(--ink);
+  border: 1px solid var(--v2-shell-border, var(--rim));
+}
+#driver-phone .phone-bell-btn svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
+#driver-phone .phone-bell-dot {
+  position: absolute; top: 5px; right: 6px; width: 8px; height: 8px;
+  border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px var(--surface, #111827);
+}
+#driver-phone .phone-notif-sheet {
+  position: absolute; z-index: 20; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 10px; right: 10px;
+  border-radius: 18px; padding: 12px;
+  --ink: var(--v2-dark-ink, #e8eef4); --muted: var(--v2-dark-muted, #a9b5c4);
+  --nested: rgba(255, 255, 255, 0.08); --rim: rgba(255, 255, 255, 0.22);
+  background: var(--v2-dark-bg, rgba(16, 22, 32, 0.94)); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--ink);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+}
+#driver-phone .phone-notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
+#driver-phone .phone-notif-close {
+  min-height: 30px; width: 30px; border-radius: 999px; border: 1px solid var(--rim);
+  background: var(--nested); color: var(--ink); font-size: 16px; line-height: 1;
+}
+#driver-phone .phone-notif-list { display: grid; gap: 8px; max-height: 50dvh; overflow-y: auto; }
+#driver-phone .phone-notif-item {
+  width: 100%; min-height: 0; text-align: left; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--rim); background: var(--nested); color: var(--ink);
+}
+#driver-phone .phone-notif-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+#driver-phone .phone-notif-item small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+#driver-phone .phone-notif-empty { margin: 4px 0; color: var(--muted); font-size: 12px; }
 .phone-driver-bar {
   position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 10px; right: 10px;
   min-height: 44px; border-radius: 16px; display: flex; align-items: center; gap: 8px; padding: 5px 10px;

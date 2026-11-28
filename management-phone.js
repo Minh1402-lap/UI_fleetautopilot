@@ -474,20 +474,39 @@
         <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">MongoDB</span><b>Dữ liệu mẫu</b><small>Đang dùng localStorage</small></div>
         <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">Cloudflare</span><b>Zero Trust</b><small>Đã chốt · Chưa cấu hình</small></div>
         <div class="v2p-sys-tile"><span class="v2-tag v2-tag-amber">AI V1</span><b>Đề xuất</b><small>Điều phối duyệt mọi lệnh</small></div>
+      </div><div class="management-row-actions">
+        <button type="button" class="management-action-btn is-accent" data-management="check" data-id="gps">Kiểm tra GPS mẫu</button>
+        <button type="button" class="management-action-btn" data-management="check" data-id="sheets">Kiểm tra Sheets</button>
+        <button type="button" class="management-action-btn" data-management="request" data-id="connection">Ghi yêu cầu hỗ trợ</button>
       </div>`, 'gear');
     }
     if (screen === 'controls') {
       const jobs = gov.jobs || [];
-      const rows = jobs.map(j => `<div class="role-row"><div><strong>${esc(j.id)} · ${esc(j.name)}</strong><small>Số lần thử: ${j.attempts || 0}</small></div><span class="badge" data-status="${j.status === 'failed' ? 'neutral' : 'completed'}">${j.status === 'failed' ? 'Lỗi mẫu' : 'Ổn định'}</span></div>`).join('');
-      return glassCard(`Điều khiển & tác vụ nền (${jobs.length})`, rows || '<p class="management-copy">Không có tác vụ nền.</p>', 'chart');
+      const rows = jobs.map(j => {
+        const retryBtn = j.status === 'failed' ? `<div class="management-row-actions"><button type="button" class="management-action-btn is-accent" data-gov="retry" data-id="${esc(j.id)}">Thử lại tác vụ</button></div>` : '';
+        return `<div class="role-row"><div class="management-row-body"><div class="management-row-head"><strong>${esc(j.id)} · ${esc(j.name)}</strong><span class="badge" data-status="${j.status === 'failed' ? 'neutral' : 'completed'}">${j.status === 'failed' ? 'Lỗi mẫu' : 'Ổn định'}</span></div><small>Số lần thử: ${j.attempts || 0}</small>${retryBtn}</div></div>`;
+      }).join('');
+      return glassCard(`Điều khiển & tác vụ nền (${jobs.length})`, `${rows || '<p class="management-copy">Không có tác vụ nền.</p>'}<div class="management-row-actions">
+        <button type="button" class="management-action-btn" data-management="toggle" data-id="ai">Bật/tắt AI mẫu</button>
+        <button type="button" class="management-action-btn" data-management="request" data-id="maintenance">Lập yêu cầu bảo trì</button>
+      </div>`, 'chart');
     }
     if (screen === 'data' || screen === 'backups') {
       const s = snapshot();
+      const actions = screen === 'backups'
+        ? `<div class="management-row-actions">
+            <button type="button" class="management-action-btn is-accent" data-management="request" data-id="backup">Ghi yêu cầu sao lưu mẫu</button>
+            <button type="button" class="management-action-btn" data-management="diagnostic">Xem bản chẩn đoán mẫu</button>
+          </div>`
+        : `<div class="management-row-actions">
+            <button type="button" class="management-action-btn is-accent" data-management="scan">Kiểm tra liên kết đơn & xe</button>
+            <button type="button" class="management-action-btn" data-management="request" data-id="data">Ghi yêu cầu hỗ trợ</button>
+          </div>`;
       return glassCard(screen === 'backups' ? 'Sao lưu dữ liệu mẫu' : 'Tổng quan dữ liệu mẫu', `<div class="management-metrics">
         ${metric('Đơn hàng', s.orders.length)}
         ${metric('Xe', s.vehicles.length)}
         ${metric('Tài khoản', (rSnap.users || []).filter(u => !u.deleted).length)}
-      </div><p class="management-copy management-card-note">Dữ liệu hiện lưu cục bộ trên trình duyệt để xem thử; chưa kết nối MongoDB máy chủ.</p>`, screen === 'backups' ? 'copy' : 'layers');
+      </div><p class="management-copy management-card-note">Dữ liệu hiện lưu cục bộ trên trình duyệt để xem thử; chưa kết nối MongoDB máy chủ.</p>${actions}`, screen === 'backups' ? 'copy' : 'layers');
     }
     if (screen === 'logs') {
       const logs = rSnap.system || [];
@@ -525,7 +544,7 @@
 
   function screenContent(role, screen) {
     const html = role === 'dispatch' ? dispatchScreen(screen) : role === 'admin' ? adminScreen(screen) : systemScreen(screen);
-    if (screen !== 'more' && screen !== 'tickets' && activeNavigationId(role, screen) === 'more') {
+    if (screen !== 'more' && activeNavigationId(role, screen) === 'more') {
       return `<div class="management-sub-back"><button type="button" class="v2p-pill-btn" data-management-screen="more">← Quay lại</button></div>${html}`;
     }
     return html;

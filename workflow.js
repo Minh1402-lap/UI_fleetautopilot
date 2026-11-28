@@ -203,7 +203,8 @@
     if (shownTicketId !== (ticket?.id || '') || ticket?.status === 'closed') resetCompose();
     shownTicketId = ticket?.id || '';
     ticketId = shownTicketId;
-    const leftTools = `<div class="ticket-panel-tools"><select id="ticket-filter" aria-label="Trạng thái ticket"><option value="open" ${filter === 'open' ? 'selected' : ''}>Đang mở</option><option value="closed" ${filter === 'closed' ? 'selected' : ''}>Đã đóng</option><option value="all" ${filter === 'all' ? 'selected' : ''}>Tất cả</option></select>${role() === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : ''}</div>`;
+    const newBtn = role() === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : role() === 'dispatch' ? btn('+ Mở kênh', 'dispatch-new-ticket', '', 'primary') : '';
+    const leftTools = `<div class="ticket-panel-tools"><select id="ticket-filter" aria-label="Trạng thái ticket"><option value="open" ${filter === 'open' ? 'selected' : ''}>Đang mở</option><option value="closed" ${filter === 'closed' ? 'selected' : ''}>Đã đóng</option><option value="all" ${filter === 'all' ? 'selected' : ''}>Tất cả</option></select>${newBtn}</div>`;
     const isPhoneThread = Boolean(mount && ticket);
     const rightTools = isPhoneThread
       ? `<div class="ticket-panel-tools">${btn('Quay lại', 'leave-tickets')}</div>`
@@ -884,6 +885,53 @@
     if (action === 'vehicle-ready' && role() === 'dispatch') {
       const v = api.snapshot().vehicles.find((x) => x.plate === id);
       if (v) modal('Xác nhận xe sẵn sàng', `<form class="role-form"><label class="workflow-check"><input type="checkbox" name="ready" required>Đã kiểm tra xe ${esc(id)} sẵn sàng nhận chuyến mới</label><button class="primary">Xác nhận sẵn sàng</button></form>`, () => { v.availability = 'ready'; api.commit('Xác nhận xe sẵn sàng', id); });
+    }
+    if (action === 'dispatch-new-ticket' && role() === 'dispatch') {
+      const s = api.snapshot();
+      const driverOptions = (s.drivers || []).map((d) => {
+        const v = (s.vehicles || []).find((x) => x.driverId === d.id);
+        return `<option value="${esc(d.id)}">${esc(d.name)}${v ? ` (${esc(v.plate)})` : ''}</option>`;
+      }).join('');
+      if (!driverOptions) { api.toast('Chưa có tài xế nào trong danh sách.'); return; }
+      modal('Mở kênh ticket với tài xế',
+        `<form class="role-form"><label>Tài xế<select name="driverId">${driverOptions}</select></label><label>Chủ đề<select name="kind"><option value="Điều phối trao đổi">Điều phối trao đổi</option><option value="Chuyến hàng">Chuyến hàng</option><option value="Xe">Xe</option><option value="Đường">Đường</option></select></label><label>Nội dung<textarea name="description" rows="3" required maxlength="500" placeholder="Nhập thông báo hoặc yêu cầu trao đổi với tài xế"></textarea></label><button class="primary">Mở kênh & gửi</button></form>`,
+        (f) => {
+          const driverId = String(f.get('driverId') || ''), kind = String(f.get('kind') || 'Điều phối trao đổi'), clean = String(f.get('description') || '').trim();
+          const drv = (s.drivers || []).find((d) => d.id === driverId);
+          if (!drv || !clean || clean.length > 500) return false;
+          const veh = (s.vehicles || []).find((v) => v.driverId === drv.id);
+          const order = (s.orders || []).find((o) => ['assigned', 'running'].includes(o.status) && (o.driverId === drv.id || o.plate === veh?.plate));
+          read();
+          const next = structuredClone(state);
+          const msg = { id: uid('M'), by: 'Điều phối viên', role: 'dispatch', text: clean, at: now() };
+          let ticket = next.tickets.find((t) => t.status === 'open' && belongsToDriver(t, drv));
+          if (ticket) {
+            ticket.messages.push(msg);
+          } else {
+            const lastCode = Math.max(0, ...next.tickets.map((item) => Number(String(item.code).split('-').at(-1)) || 0));
+            ticket = {
+              id: uid('T'),
+              code: 'TK-' + String(lastCode + 1).padStart(4, '0'),
+              kind,
+              emergency: false,
+              description: clean,
+              order: order?.id || '',
+              plate: veh?.plate || '',
+              driver: drv.name,
+              driverId: drv.id,
+              status: 'open',
+              at: msg.at,
+              messages: [msg],
+            };
+            next.tickets.unshift(ticket);
+          }
+          if (!persist(next)) return false;
+          filter = 'open';
+          ticketId = ticket.id;
+          gotoTickets(ticket.id);
+          api.toast(`Đã gửi ticket #${ticket.code} tới ${drv.name}.`);
+        }
+      );
     }
   });
 
