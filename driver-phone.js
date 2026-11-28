@@ -364,11 +364,15 @@
     const selection = editor && editor === document.activeElement ? [editor.selectionStart, editor.selectionEnd] : null;
     const { drv, veh } = ctx();
     const sub = drv ? `${drv.name}${veh ? ` · ${veh.plate}` : ''}` : 'Tài xế';
-    root.innerHTML = `<div class="phone-topbar phone-glass">
-      <a class="phone-brand" href="?role=driver&phone_view=map${drv ? '&driver=' + encodeURIComponent(drv.id) : ''}" aria-label="Hương Sen — Bản đồ"><span class="hs-brand-mark" aria-hidden="true"></span><span><span class="phone-screen-title">${screenTitle(screen)}</span><small>${esc(sub)}</small></span></a>
-      <div class="phone-topbar-actions">
-        <a class="phone-role-switch" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">${icon('switch-account')}<span>Vai trò</span></a>
-        <button type="button" class="phone-theme" data-phone-action="theme"></button>
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    root.innerHTML = `<div class="v2p-topbar phone-glass" role="banner">
+      <a class="v2p-brand" href="?role=driver&phone_view=map${drv ? '&driver=' + encodeURIComponent(drv.id) : ''}" aria-label="Hương Sen — Bản đồ">
+        <span class="hs-brand-mark" aria-hidden="true"></span>
+        <span>${screenTitle(screen)}<small>${esc(sub)}</small></span>
+      </a>
+      <div class="v2p-top-actions">
+        <button type="button" class="v2p-pill-btn phone-theme" data-phone-action="theme">${isDark ? 'Tối' : 'Sáng'}</button>
+        <a class="v2p-link-btn" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">Vai trò</a>
       </div>
     </div>
     ${driverSwitcherBar()}

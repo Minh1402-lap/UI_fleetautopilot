@@ -5,11 +5,20 @@ body.management-phone-active #main > :not(#management-phone),
 body.management-phone-active .sidebar { display: none !important; }
 body.management-phone-active .app { margin: 0; width: 100%; max-width: none; }
 body.management-phone-active #main { padding: 0; margin: 0; }
-#management-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--ink); background-color: var(--canvas); background-image: var(--canvas-image); }
+#management-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
 #management-phone * { box-sizing: border-box; min-width: 0; }
 #management-phone button, #management-phone select { font: inherit; min-height: 44px; touch-action: manipulation; }
+#management-phone .v2p-topbar { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; min-height: 54px; padding: 8px 10px 8px 12px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#management-phone .v2p-brand { text-decoration: none; }
+#management-phone .v2p-topbar .v2p-theme-sel,
+#management-phone .v2p-topbar .v2p-link-btn { min-height: 32px; }
+#management-phone .v2p-btn,
+#management-phone .v2-ai-chip,
+#management-phone .v2p-veh,
+#management-phone .v2p-row { min-height: 0; }
+#management-phone .v2p-stack { padding-bottom: 12px; }
 #management-phone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; flex-shrink: 0; }
-.management-glass { background-color: var(--small-face); background-image: var(--face-image); border: 1px solid var(--rim); border-top-color: var(--rim-top); border-left-color: var(--rim-left); box-shadow: var(--refraction); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
+.management-glass { background-color: var(--v2-sb-bg, var(--small-face)); background-image: var(--face-image); border: 1px solid var(--v2-shell-border, var(--rim)); border-top-color: var(--rim-top); border-left-color: var(--rim-left); box-shadow: var(--refraction); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
 body.management-phone-active .management-topbar { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; width: auto; height: 68px; min-height: 0; border-radius: 20px; display: flex; flex-wrap: nowrap; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 8px 10px; }
 .management-brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; color: var(--ink); text-decoration: none; font-size: 11.5px; line-height: 1.15; font-weight: 600; }
 #management-phone .management-brand > svg { width: 34px; height: 24px; fill: currentColor; stroke: none; flex-shrink: 0; }
@@ -20,14 +29,14 @@ body.management-phone-active .management-topbar { position: absolute; z-index: 5
 #management-phone .management-role-switch svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .management-theme { flex: 0 0 64px; }
 .management-theme select { width: 100%; border: 1px solid var(--rim); border-radius: 13px; padding: 6px 5px; background: var(--nested); color: var(--ink); font-size: 10px; }
-.management-content { position: absolute; inset: 88px 0 72px; overflow: hidden; }
+.management-content { position: absolute; inset: 74px 0 72px; overflow: hidden; }
 .management-page { position: absolute; inset: 0; overflow-y: auto; padding: 2px 11px 20px; opacity: 1; transform: translate3d(0, 0, 0); transition: transform var(--management-page-duration, 300ms) cubic-bezier(.65, 0, .35, 1), opacity var(--management-page-duration, 300ms) cubic-bezier(.2, .8, .2, 1); scrollbar-width: none; will-change: transform, opacity; }
 .management-page::-webkit-scrollbar { display: none; }
 .management-page.is-current { z-index: 2; transform: translate3d(0, 0, 0); opacity: 1; }
 .management-page.is-incoming { z-index: 2; transform: translate3d(var(--management-enter-x), 0, 0); opacity: .76; pointer-events: none; }
 .management-page.is-outgoing { z-index: 1; transform: translate3d(var(--management-exit-x), 0, 0); opacity: .76; pointer-events: none; }
-.management-card { border-radius: 20px; padding: 14px; margin-bottom: 11px; }
-.management-card h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.management-card { border-radius: 20px; padding: 14px; margin-bottom: 11px; background: var(--v2-dark-bg, transparent); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--v2-dark-ink, var(--ink)); }
+.management-card h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--v2-dark-ink, var(--ink)); }
 :root[data-theme=moss] .management-card h2, :root[data-theme=moss] .management-card h2 svg { color: var(--action); }
 .management-metrics, .management-system-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .management-metrics > div, .management-system-metrics > div { min-height: 77px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--nested); text-align: center; }

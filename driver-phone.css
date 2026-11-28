@@ -5,14 +5,18 @@ body.driver-phone-active #main > :not(#driver-phone),
 body.driver-phone-active .sidebar { display: none !important; }
 body.driver-phone-active .app { margin: 0; width: 100%; max-width: none; padding: 0; }
 body.driver-phone-active #main { padding: 0; margin: 0; }
-#driver-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--ink); background: var(--raised); }
+#driver-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
 #driver-phone * { box-sizing: border-box; min-width: 0; }
 #driver-phone button { font: inherit; cursor: pointer; touch-action: manipulation; min-height: 48px; }
 #driver-phone button:disabled { opacity: .45; cursor: not-allowed; }
 #driver-phone svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; flex-shrink: 0; }
-.phone-glass { background-color: color-mix(in srgb, var(--surface) 74%, transparent); background-image: var(--face-image); border: 1px solid var(--rim); border-top-color: var(--rim-top); border-left-color: var(--rim-left); box-shadow: inset 0 1px 0 var(--inner-top), inset 0 -1px 0 var(--inner-bottom); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
-.phone-topbar { position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; height: 60px; border-radius: 22px; display: flex; justify-content: space-between; align-items: center; padding: 7px 9px 7px 12px; }
-.phone-driver-bar { position: absolute; z-index: 5; top: calc(max(12px, env(safe-area-inset-top)) + 68px); left: 12px; right: 12px; min-height: 44px; border-radius: 16px; display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
+.phone-glass { background-color: var(--v2-sb-bg, color-mix(in srgb, var(--surface) 74%, transparent)); background-image: var(--face-image); border: 1px solid var(--v2-shell-border, var(--rim)); border-top-color: var(--rim-top); border-left-color: var(--rim-left); box-shadow: inset 0 1px 0 var(--inner-top), inset 0 -1px 0 var(--inner-bottom); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+#driver-phone .v2p-topbar { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; min-height: 54px; padding: 8px 10px 8px 12px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#driver-phone .v2p-brand { text-decoration: none; }
+#driver-phone .v2p-brand small { display: block; font-size: 10px; font-weight: 500; color: var(--v2-dark-muted, var(--muted)); }
+#driver-phone .v2p-topbar .v2p-pill-btn,
+#driver-phone .v2p-topbar .v2p-link-btn { min-height: 32px; }
+.phone-driver-bar { position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 10px; right: 10px; min-height: 44px; border-radius: 16px; display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: var(--v2-dark-bg, var(--surface)); border-color: var(--v2-dark-border, var(--rim)); }
 .phone-driver-bar label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 #driver-phone .phone-driver-bar svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
 .phone-driver-bar select { flex: 1; min-width: 0; border: 1px solid var(--rim); border-radius: 10px; background: var(--nested); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; padding: 5px 8px; }
@@ -55,7 +59,8 @@ body.driver-phone-active #main { padding: 0; margin: 0; }
 :root[data-theme=dark] .phone-emergency { color: #ef9b9b; border-color: #c97878; }
 .phone-trip-page { position: absolute; inset: 122px 0 70px; overflow-y: auto; padding: 4px 12px 28px; scrollbar-width: none; }
 .phone-trip-page::-webkit-scrollbar { display: none; }
-.phone-trip-card, .phone-trip-tools { border-radius: 24px; padding: 16px; }
+.phone-trip-card { border-radius: 22px; padding: 16px; background: var(--v2-light-bg, var(--surface)) !important; border: 1px solid var(--v2-light-border, var(--rim)) !important; color: var(--v2-light-ink, var(--ink)) !important; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.phone-trip-tools { border-radius: 22px; padding: 16px; background: var(--v2-dark-bg, var(--surface)) !important; border: 1px solid var(--v2-dark-border, var(--rim)) !important; color: var(--v2-dark-ink, var(--ink)) !important; }
 .phone-assignment-heading { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
 .phone-assignment-heading > div { flex: 1; min-width: 0; text-align: left; }
 .phone-assignment-icon { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--rim); border-radius: 14px; background: var(--nested); }
@@ -98,7 +103,7 @@ body.driver-phone-active #main { padding: 0; margin: 0; }
 .phone-nav [aria-current=page] svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--phone-nav-line) 40%, transparent)); }
 
 
-.phone-secondary { position: absolute; inset: 124px 12px 76px; border-radius: 22px; padding: 20px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
+.phone-secondary { position: absolute; inset: 118px 10px 76px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; background: var(--v2-dark-bg, var(--surface)) !important; border: 1px solid var(--v2-dark-border, var(--rim)) !important; color: var(--v2-dark-ink, var(--ink)) !important; }
 .phone-secondary-scroll { overflow-y: auto; text-align: left; }
 .phone-full-btn { width: 100%; border-radius: 13px; border: 1px solid var(--action); background: var(--action); color: var(--on-action); font-size: 13px !important; font-weight: 600 !important; }
 .phone-inline-form { display: flex; flex-direction: column; gap: 8px; text-align: left; }

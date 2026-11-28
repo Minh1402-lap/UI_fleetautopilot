@@ -17,6 +17,10 @@
   const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const snapshot = () => window.FleetPreview.snapshot();
+  const qtyText = o => (window.FleetPreview.qtyText ? window.FleetPreview.qtyText(o) : `${o?.quantity || 0} ${o?.unit || 'm³'}`);
+  const readTickets = () => window.FleetWorkflow?.tickets?.() || [];
+  const readGov = () => window.FleetGovernance?.snapshot?.() || { changes: [], recovery: [], maintenance: [], support: [], supportGrants: [], jobs: [] };
+  const formatShortTime = iso => (iso ? new Date(iso).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) : '—');
   const ticketWorkspace = () => '<div data-phone-ticket-workspace></div>';
   const themes = [
     ['light', 'Sáng'],
@@ -113,21 +117,114 @@
     </section>`;
   }
 
+  function v2MapCard(title, countText, mapOrder, vehicles) {
+    return `<section class="v2p-card v2p-light v2p-hero">
+      <div class="v2p-hd"><h2>${esc(title)}</h2><span class="v2p-pill">${esc(countText)}</span></div>
+      <div class="v2p-map">
+        <svg viewBox="0 0 360 155" preserveAspectRatio="xMidYMid slice">
+          <g fill="none" stroke="var(--v2-map-road)" stroke-width="1.2">
+            <path d="M-10 42 L110 12 L230 52 L370 18"/>
+            <path d="M-10 105 L110 72 L240 112 L370 72"/>
+            <path d="M60 -5 L130 165 M185 -5 L245 165 M295 -5 L345 130"/>
+          </g>
+          <path d="M210 -10 C195 30 250 35 235 72 C220 105 265 120 275 165" fill="none" stroke="var(--v2-map-river)" stroke-width="18" stroke-linecap="round"/>
+          <path d="M68 48 C98 78 138 102 182 118 C220 96 258 72 302 52" fill="none" stroke="var(--v2-route)" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="68" cy="48" r="5" fill="var(--v2-route)"/>
+          <circle cx="302" cy="52" r="5" fill="var(--v2-route)"/>
+        </svg>
+        <span class="v2p-pin" style="left:8%;top:12%">${esc(mapOrder?.from || 'Điểm lấy mẫu')}</span>
+        <span class="v2p-pin" style="right:6%;top:14%">${esc(mapOrder?.to || 'Điểm giao mẫu')}</span>
+        <span class="v2p-pin" style="left:26%;bottom:12%"><span class="v2-dot v2-dot-green"></span>${esc(vehicles[0]?.plate || '51C-732.18')}</span>
+      </div>
+    </section>`;
+  }
+
   function adminOverview() {
-    const { orders } = snapshot();
-    const openTickets = window.FleetWorkflow.tickets().filter(t => t.status === 'open').length;
-    const metrics = `<div class="management-metrics">${metric('Đơn mẫu', orders.length)}${metric('Chuyến đang chạy', orders.filter(o => o.status === 'running').length)}${metric('Ticket mở', openTickets)}</div>`;
-    const work = `<div class="management-rows">${actionRow('activity', 'activity', 'Nhật ký hoạt động Điều phối', `${snapshot().activity.length} mục`)}${actionRow('maintenance', 'gear', 'Yêu cầu bảo trì & Khóa TK', 'Gửi System Admin')}${actionRow('tickets', 'alert', 'Ticket chỉ đọc', `${openTickets} ticket đang mở`)}</div>`;
-    return `${glassCard('Hôm nay', metrics, 'chart')}${glassCard('Giám sát vận hành', work, 'layers')}${glassCard('Bản đồ đội xe', routeMap(), 'pin')}`;
+    const s = snapshot();
+    const rSnap = window.FleetRoles?.snapshot?.() || { audit: [] };
+    const gov = readGov();
+    const openTickets = readTickets().filter(t => t.status === 'open');
+    const pendingOrders = s.orders.filter(o => o.status === 'pending');
+    const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
+    const mapOrder = pendingOrders.find(o => o.id === s.selectedOrder) || activeOrders[0] || pendingOrders[0];
+    const days = [...new Set(s.orders.map(o => o.day))].sort();
+    const lastMonth = (days[days.length - 1] || '2026-11-16').slice(0, 7);
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(`${lastMonth}-01T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() - 5 + i);
+      return d.toISOString().slice(0, 7);
+    });
+    const series = months.map(m => ({ label: `T${Number(m.slice(5))}`, total: s.orders.filter(o => o.day.startsWith(m)).length }));
+    const peak = Math.max(2, ...series.map(x => x.total));
+    return `<div class="v2p-stack">
+      ${v2MapCard('Bản đồ đội xe toàn công ty', `${s.vehicles.filter(v => v.availability !== 'maintenance').length} xe hoạt động`, mapOrder, s.vehicles)}
+      <div class="v2p-kpis">
+        <div class="v2p-kpi v2-kpi-blue"><span>Tổng đơn</span><strong>${String(s.orders.length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-amber"><span>Bảo trì</span><strong>${String((gov.maintenance || []).filter(m => m.status === 'approved').length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-green"><span>Ticket mở</span><strong>${String(openTickets.length).padStart(2, '0')}</strong></div>
+      </div>
+      <section class="v2p-card v2p-dark v2p-sec">
+        <div class="v2p-hd"><h3>Thống kê đơn 6 tháng (đơn)</h3><span class="v2-tag v2-tag-blue">Tổng ${s.orders.length}</span></div>
+        <div class="v2p-bars">${series.map((x, idx) => `<div class="v2p-bcol ${idx === series.length - 1 ? 'act' : ''}"><b>${x.total}</b><div class="v2p-btr"><span style="height:${Math.max(Math.round((x.total / peak) * 100), x.total ? 16 : 6)}%"></span></div><i>${x.label}</i></div>`).join('')}</div>
+      </section>
+      <div class="v2p-pair">
+        <button type="button" class="v2p-card v2p-light v2p-mini" data-management-screen="activity"><strong>Nhật ký Điều phối</strong><small>${rSnap.audit.length} thao tác chỉ đọc</small></button>
+        <button type="button" class="v2p-card v2p-dark v2p-mini" data-management-screen="tickets"><strong>Ticket (chỉ đọc)</strong><small>${openTickets.length} sự cố đang mở</small></button>
+      </div>
+      <section class="v2p-card v2p-light v2p-act">
+        <div class="v2p-act-top">
+          <div><strong>Đơn chưa phân xe (${pendingOrders.length})</strong><small>${pendingOrders[0] ? `${esc(pendingOrders[0].id)} · ${esc(pendingOrders[0].material)}` : 'Không có đơn chờ'}</small></div>
+          <button type="button" class="v2p-btn" data-management-screen="activity">Xem</button>
+        </div>
+      </section>
+    </div>`;
   }
 
   function dispatchOverview() {
-    const { orders, vehicles } = snapshot();
-    const active = orders.filter(o => ['assigned', 'running'].includes(o.status));
-    const openTickets = window.FleetWorkflow.tickets().filter(t => t.status === 'open').length;
-    const metrics = `<div class="management-metrics">${metric('Đơn chờ', orders.filter(o => o.status === 'pending').length)}${metric('Chờ TX / Chạy', active.length)}${metric('Xe sẵn sàng', vehicles.filter(v => v.availability === 'ready' && !active.some(o => o.plate === v.plate)).length)}</div>`;
-    const work = `<div class="management-rows">${actionRow('new-order', 'order', 'Tiếp nhận đơn từ Sale', `${orders.filter(o => o.status === 'pending').length} đơn chờ`)}${actionRow('assignment', 'truck', 'Duyệt phân công (V1)', `${active.length} chuyến đang chạy`)}${actionRow('evidence', 'camera', 'Bằng chứng 2 đầu & Ngoại lệ', `${active.length} chuyến cần theo dõi`)}${actionRow('tickets', 'alert', 'Khẩn cấp 1 nút & Ticket', `${openTickets} ticket đang mở`)}</div>`;
-    return `${glassCard('Hôm nay', metrics, 'chart')}${glassCard('Công việc chính', work, 'layers')}${glassCard('Theo dõi hành trình', routeMap(), 'pin')}`;
+    const s = snapshot();
+    const pendingOrders = s.orders.filter(o => o.status === 'pending');
+    const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
+    const readyVehicles = s.vehicles.filter(v => v.availability === 'ready' && !activeOrders.some(o => o.plate === v.plate));
+    const mapOrder = pendingOrders.find(o => o.id === s.selectedOrder) || activeOrders[0] || pendingOrders[0];
+    const focusOrder = pendingOrders.find(o => o.id === s.selectedOrder) || pendingOrders[0];
+    const v0 = readyVehicles[0] || s.vehicles[0];
+    const vWarn = s.vehicles.find(v => v.gps === 'stale' || v.gps === 'offline') || s.vehicles[1] || s.vehicles[0];
+    const st0 = v0 && activeOrders.some(o => o.plate === v0.plate) ? 'Đang chạy' : v0?.availability === 'maintenance' ? 'Bảo trì' : 'Sẵn sàng nhận đơn';
+    const st1 = vWarn?.gps === 'offline' ? 'Mất tín hiệu GPS' : vWarn?.gps === 'stale' ? 'Cần kiểm tra GPS' : 'Có tín hiệu GPS';
+    return `<div class="v2p-stack">
+      ${v2MapCard('Bản đồ đội xe', `${s.vehicles.filter(v => v.availability !== 'maintenance').length} xe hoạt động`, mapOrder, s.vehicles)}
+      <div class="v2p-kpis">
+        <div class="v2p-kpi v2-kpi-amber"><span>Chờ xe</span><strong>${String(pendingOrders.length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-blue"><span>Đang chạy</span><strong>${String(activeOrders.length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-green"><span>Sẵn sàng</span><strong>${String(readyVehicles.length).padStart(2, '0')}</strong></div>
+      </div>
+      <section class="v2p-card v2p-dark v2p-sec">
+        <div class="v2p-hd"><h3>Hàng chờ phân xe</h3><span class="v2-tag v2-tag-amber">${pendingOrders.length} đơn</span></div>
+        <div class="v2p-list">${
+          pendingOrders.slice(0, 2).map(o => `<button type="button" class="v2p-row" data-v2-action="focus-order" data-id="${esc(o.id)}">
+            <div><strong>${esc(o.id)} · ${esc(o.material)} (${esc(qtyText(o))})</strong><small>${esc(o.from)} → ${esc(o.to)}</small></div>
+            <span class="v2-tag v2-tag-amber">Chờ xe</span>
+          </button>`).join('') || '<div class="v2-item-sub">Chưa có đơn chờ phân xe.</div>'
+        }</div>
+      </section>
+      <div class="v2p-pair">
+        <div class="v2p-card v2p-light v2p-mini"><strong>${esc(v0?.plate || '—')}</strong><small>${esc(st0)}</small></div>
+        <div class="v2p-card v2p-dark v2p-mini"><strong>${esc(vWarn?.plate || '—')}</strong><small>${esc(st1)}</small></div>
+      </div>
+      <section class="v2p-card v2p-light v2p-act">
+        <div class="v2p-act-top">
+          <div><strong>Điều phối nhanh · ${esc(focusOrder?.id || '—')}</strong><small>${focusOrder ? `${esc(focusOrder.material)} · ${esc(focusOrder.from)} → ${esc(focusOrder.to)}` : 'Chưa có đơn chờ'}</small></div>
+          <button type="button" class="v2-ai-chip" data-v2-action="ai-suggest" ${focusOrder ? '' : 'disabled'}>${icon('spark')}Đề xuất AI</button>
+        </div>
+        <div class="v2p-ai-row">
+          ${readyVehicles.slice(0, 3).map(v => {
+            const isChosen = (s.selectedVehicle || readyVehicles[0]?.plate) === v.plate;
+            return `<button type="button" class="v2p-veh" data-v2-action="pick-vehicle" data-id="${esc(v.plate)}" aria-pressed="${isChosen}">${esc(v.plate)}</button>`;
+          }).join('')}
+          <button type="button" class="v2p-btn" data-v2-action="quick-assign" ${focusOrder ? '' : 'disabled'}>Duyệt</button>
+        </div>
+      </section>
+    </div>`;
   }
 
   function dispatchOrders() {
@@ -201,10 +298,41 @@
   }
 
   function systemOverview() {
-    const metrics = `<div class="management-system-metrics">${metric('Tài khoản')}${metric('Yêu cầu khôi phục')}${metric('Kết nối dịch vụ')}</div>`;
-    const work = `<div class="management-rows">${actionRow('accounts', 'layers', 'Tài khoản & quyền')}${actionRow('recovery', 'order', 'Khôi phục truy cập')}${actionRow('backups', 'activity', 'Sao lưu & nhật ký')}</div>`;
-    const quick = `<div class="management-quick">${actionRow('connections', 'gear', 'Kết nối', '')}${actionRow('data', 'layers', 'Dữ liệu', '')}${actionRow('controls', 'chart', 'Điều khiển', '')}${actionRow('logs', 'activity', 'Nhật ký', '')}</div>`;
-    return `${glassCard('Tình trạng hệ thống', metrics, 'layers')}${glassCard('Cần xử lý', work, 'order')}${glassCard('Truy cập nhanh', quick, 'gear')}`;
+    const rSnap = window.FleetRoles?.snapshot?.() || { users: [], system: [] };
+    const gov = readGov();
+    const activeUsers = (rSnap.users || []).filter(u => !u.deleted && u.active);
+    const pendingChanges = (gov.changes || []).filter(c => ['pending', 'approved', 'designated'].includes(c.status));
+    const failedJobs = (gov.jobs || []).filter(j => j.status === 'failed');
+    return `<div class="v2p-stack">
+      <section class="v2p-card v2p-light v2p-hero">
+        <div class="v2p-hd"><h2>Giám sát hạ tầng</h2><span class="v2p-pill">Bản thử · 4 phần</span></div>
+        <div class="v2p-sys-2x2">
+          <div class="v2p-sys-tile"><span class="v2-tag v2-tag-blue">GPS Taris</span><b>Chu kỳ 10p</b><small>Chưa nối API thật</small></div>
+          <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">MongoDB</span><b>Dữ liệu mẫu</b><small>Sao lưu định kỳ</small></div>
+          <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">Cloudflare</span><b>Zero Trust</b><small>Đã chốt · Chưa cấu hình</small></div>
+          <div class="v2p-sys-tile"><span class="v2-tag v2-tag-amber">AI V1</span><b>Chờ duyệt</b><small>Lỗi mẫu: ${failedJobs.length}</small></div>
+        </div>
+      </section>
+      <div class="v2p-kpis">
+        <div class="v2p-kpi v2-kpi-blue"><span>Tài khoản</span><strong>${String(activeUsers.length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-amber"><span>Đổi quyền</span><strong>${String(pendingChanges.length).padStart(2, '0')}</strong></div>
+        <div class="v2p-kpi v2-kpi-red"><span>Tác vụ lỗi</span><strong>${String(failedJobs.length).padStart(2, '0')}</strong></div>
+      </div>
+      <section class="v2p-card v2p-dark v2p-sec">
+        <div class="v2p-hd"><h3>Nhật ký an ninh & thay đổi</h3><span class="v2-tag v2-tag-blue">${rSnap.system.length} mục</span></div>
+        <div class="v2p-list">${(rSnap.system || []).slice(0, 2).map(l => `<div class="v2p-row"><div><strong>${formatShortTime(l.at)} · ${esc(l.action)}</strong><small>${esc(l.actor)} · ${esc(l.before || '—')} → ${esc(l.after || '—')}</small></div><span class="v2-tag v2-tag-blue">Log</span></div>`).join('')}</div>
+      </section>
+      <div class="v2p-pair">
+        <div class="v2p-card v2p-light v2p-mini"><strong>Tài khoản nội bộ</strong><small>${activeUsers.length} đang hoạt động</small></div>
+        <div class="v2p-card v2p-dark v2p-mini"><strong>Passkey quản trị</strong><small>Admin & System Admin</small></div>
+      </div>
+      <section class="v2p-card v2p-light v2p-act">
+        <div class="v2p-act-top">
+          <div><strong>Quản lý tài khoản & khôi phục</strong><small>Cấp tài khoản thường · Không cần Admin duyệt</small></div>
+          <button type="button" class="v2p-btn" data-management-screen="accounts">Mở</button>
+        </div>
+      </section>
+    </div>`;
   }
 
   function systemMore() {
@@ -265,14 +393,15 @@
   function mountScreen(role, screen) {
     const config = roleConfig[role];
     const index = navigationIndex(role, screen);
-    root.innerHTML = `<header class="management-topbar management-glass">
-      <a class="management-brand" href="?role=${roleInUrl(role)}&phone_view=overview" aria-label="Fleet Autopilot — ${config.subtitle}">
+    const shortRole = role === 'dispatch' ? 'Điều phối' : role === 'admin' ? 'Admin' : 'System Admin';
+    root.innerHTML = `<header class="v2p-topbar management-glass" role="banner">
+      <a class="v2p-brand" href="?role=${roleInUrl(role)}&phone_view=overview" aria-label="Fleet Autopilot — ${config.subtitle}">
         <span class="hs-brand-mark" aria-hidden="true"></span>
-        <span>${config.title}<small>${config.subtitle}</small></span>
+        <span>${esc(shortRole)}</span>
       </a>
-      <div class="management-topbar-actions">
-        <a class="management-role-switch" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">${icon('switch-account')}<span>Vai trò</span></a>
-        <label class="management-theme"><span class="sr-only">Chọn nền</span><select data-management-theme aria-label="Chọn một trong bốn nền">${themeOptions()}</select></label>
+      <div class="v2p-top-actions">
+        <select class="v2p-theme-sel" data-management-theme aria-label="Chọn một trong bốn nền">${themeOptions()}</select>
+        <a class="v2p-link-btn" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">Vai trò</a>
       </div>
     </header>
     <div class="management-content"><div class="management-page is-current" data-management-page="${screen}">${screenContent(role, screen)}</div></div>
@@ -402,6 +531,32 @@
   }
 
   root.addEventListener('click', event => {
+    const v2Btn = event.target.closest('[data-v2-action]');
+    if (v2Btn) {
+      const act = v2Btn.dataset.v2Action;
+      const id = v2Btn.dataset.id || '';
+      const s = snapshot();
+      if (act === 'focus-order') {
+        if (s && id) s.selectedOrder = id;
+        const picker = document.querySelector('#dispatch-order');
+        if (picker && [...picker.options].some(o => o.value === id)) {
+          picker.value = id;
+          picker.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          window.FleetPreview.render?.();
+        }
+        refresh();
+      } else if (act === 'ai-suggest') {
+        document.querySelector('#suggest')?.click();
+        setTimeout(refresh, 20);
+      } else if (act === 'pick-vehicle') {
+        document.querySelector(`.vehicle[data-vehicle="${CSS.escape(id)}"]`)?.click();
+        setTimeout(refresh, 20);
+      } else if (act === 'quick-assign') {
+        document.querySelector('#assign')?.click();
+      }
+      return;
+    }
     const button = event.target.closest('[data-management-screen]');
     if (!button) return;
     const url = new URL(location.href);

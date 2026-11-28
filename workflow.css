@@ -79,6 +79,36 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
   }
   [data-phone-ticket-workspace] .ticket-thread-open > .panel:first-child,
   [data-phone-ticket-workspace] .ticket-workspace:not(.ticket-thread-open) > .panel:last-child { display: none; }
+  #management-phone [data-phone-ticket-workspace] .ticket-channels-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 0;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px !important;
+    background: var(--nested);
+    overflow: hidden;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-card strong,
+  #management-phone [data-phone-ticket-workspace] .ticket-card small {
+    margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-card .badge {
+    margin-top: 4px;
+    max-width: 100%;
+  }
   /* Thu gọn phần đầu hội thoại trên Phone giống chat Tài xế, nhường tối đa chiều cao cho khung chat */
   #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading {
     display: flex;
