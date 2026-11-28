@@ -48,6 +48,20 @@ html.kbd-open #management-phone .management-content { bottom: 6px; }
   background: rgba(255, 255, 255, 0.12); color: var(--v2-dark-ink, #f1f5f9);
   border: 1px solid rgba(255, 255, 255, 0.28);
 }
+/* Tách rõ nút thao tác (bo góc vuông 10px) khỏi badge trạng thái (dạng viên thuốc) */
+#management-phone .management-row-body { width: 100%; }
+#management-phone .management-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#management-phone .management-row-head .badge { flex-shrink: 0; }
+#management-phone .management-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#management-phone .management-action-btn {
+  min-height: 34px; padding: 6px 12px; border-radius: 10px;
+  font-size: 12px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.1); color: var(--v2-dark-ink, #f1f5f9);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+#management-phone .management-action-btn.is-accent {
+  background: var(--action); color: var(--on-action); border-color: var(--action);
+}
 #management-phone .phone-order-filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 #management-phone .phone-order-filters input,
 #management-phone .phone-order-filters select {

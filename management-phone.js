@@ -436,11 +436,11 @@
       const rows = activeUsers.map(u => {
         const canEdit = u.id !== 'U4';
         const canSwitchRole = canEdit && u.role !== 'admin_system';
-        const actions = canEdit ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
-          ${canSwitchRole ? `<button type="button" class="v2p-pill-btn" data-gov="role-request" data-id="${esc(u.id)}">Đổi vai trò</button>` : ''}
-          <button type="button" class="v2p-pill-btn" data-gov="lock" data-id="${esc(u.id)}">${u.active ? 'Khóa TK' : 'Mở khóa'}</button>
+        const actions = canEdit ? `<div class="management-row-actions">
+          ${canSwitchRole ? `<button type="button" class="management-action-btn" data-gov="role-request" data-id="${esc(u.id)}">Đổi vai trò</button>` : ''}
+          <button type="button" class="management-action-btn" data-gov="lock" data-id="${esc(u.id)}">${u.active ? 'Khóa TK' : 'Mở khóa'}</button>
         </div>` : '';
-        return `<div class="role-row"><div><strong>${esc(u.name)}</strong><small>${esc(u.username || u.id)} · ${esc(roleNames[u.role] || u.role)} · ${esc(u.authMethod || 'Mật khẩu')}</small>${actions}</div><span class="badge" data-status="${u.active ? 'completed' : 'pending'}">${u.active ? 'Hoạt động' : 'Vô hiệu hóa'}</span></div>`;
+        return `<div class="role-row"><div class="management-row-body"><div class="management-row-head"><strong>${esc(u.name)}</strong><span class="badge" data-status="${u.active ? 'completed' : 'pending'}">${u.active ? 'Hoạt động' : 'Vô hiệu hóa'}</span></div><small>${esc(u.username || u.id)} · ${esc(roleNames[u.role] || u.role)} · ${esc(u.authMethod || 'Mật khẩu')}</small>${actions}</div></div>`;
       }).join('');
       return glassCard(`Tài khoản & quyền (${activeUsers.length})`, `<button type="button" class="primary" data-workflow-action="provision">Cấp tài khoản</button>${rows || '<p class="management-copy">Chưa có tài khoản mẫu.</p>'}`, 'layers');
     }
@@ -448,14 +448,14 @@
       const maint = gov.maintenance || [];
       const changes = gov.changes || [];
       const maintRows = maint.map(r => {
-        const actionBtn = r.status === 'approved' ? `<div style="margin-top:6px;"><button type="button" class="v2p-pill-btn" data-gov="maintain" data-id="${esc(r.id)}">Xử lý</button></div>` : '';
-        return `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || 'Hệ thống')}</strong><small>${esc(r.text)} · ${esc(r.requestedBy || r.by || 'Admin')}</small>${actionBtn}</div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Hoàn thành' : r.status === 'escalated' ? 'Đã chuyển dev' : 'Chờ xử lý'}</span></div>`;
+        const actionBtn = r.status === 'approved' ? `<div class="management-row-actions"><button type="button" class="management-action-btn is-accent" data-gov="maintain" data-id="${esc(r.id)}">Xử lý</button></div>` : '';
+        return `<div class="role-row"><div class="management-row-body"><div class="management-row-head"><strong>${esc(r.id)} · ${esc(r.target || 'Hệ thống')}</strong><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Hoàn thành' : r.status === 'escalated' ? 'Đã chuyển dev' : 'Chờ xử lý'}</span></div><small>${esc(r.text)} · ${esc(r.requestedBy || r.by || 'Admin')}</small>${actionBtn}</div></div>`;
       }).join('');
       const changeStatus = { designated: 'Chờ duyệt', done: 'Đã thực hiện', rejected: 'Đã từ chối', pending: 'Chờ System Admin', approved: 'Đã duyệt', applied: 'Đã áp dụng' };
       const changeRows = changes.map(c => {
         const canAct = c.userId && c.userId !== 'U4' && !['done', 'rejected', 'applied'].includes(c.status);
-        const actionBtn = canAct ? `<div style="margin-top:6px;"><button type="button" class="v2p-pill-btn" data-gov="role-request" data-id="${esc(c.userId)}">Đổi vai trò</button></div>` : '';
-        return `<div class="role-row"><div><strong>${esc(c.id)} · ${esc(c.name || 'Đổi vai trò')}</strong><small>${esc(roleNames[c.before] || c.before || '—')} → ${esc(roleNames[c.after] || c.after || '—')}${c.reason ? ` · ${esc(c.reason)}` : ''}</small>${actionBtn}</div><span class="badge" data-status="${c.status === 'done' || c.status === 'applied' ? 'completed' : c.status === 'rejected' ? 'neutral' : 'pending'}">${esc(changeStatus[c.status] || 'Chờ xử lý')}</span></div>`;
+        const actionBtn = canAct ? `<div class="management-row-actions"><button type="button" class="management-action-btn is-accent" data-gov="role-request" data-id="${esc(c.userId)}">Đổi vai trò</button></div>` : '';
+        return `<div class="role-row"><div class="management-row-body"><div class="management-row-head"><strong>${esc(c.id)} · ${esc(c.name || 'Đổi vai trò')}</strong><span class="badge" data-status="${c.status === 'done' || c.status === 'applied' ? 'completed' : c.status === 'rejected' ? 'neutral' : 'pending'}">${esc(changeStatus[c.status] || 'Chờ xử lý')}</span></div><small>${esc(roleNames[c.before] || c.before || '—')} → ${esc(roleNames[c.after] || c.after || '—')}${c.reason ? ` · ${esc(c.reason)}` : ''}</small>${actionBtn}</div></div>`;
       }).join('');
       return glassCard(`Yêu cầu bảo trì (${maint.length})`, maintRows || '<p class="management-copy">Chưa có yêu cầu bảo trì.</p>', 'gear')
         + glassCard(`Yêu cầu đổi vai trò (${changes.length})`, changeRows || '<p class="management-copy">Chưa có yêu cầu đổi vai trò.</p>', 'switch-account');
@@ -463,8 +463,8 @@
     if (screen === 'recovery') {
       const list = gov.recovery || [];
       const rows = list.map(r => {
-        const actionBtns = r.status === 'pending' ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"><button type="button" class="v2p-pill-btn" data-gov="recovery-approve" data-id="${esc(r.id)}">Duyệt</button><button type="button" class="v2p-pill-btn" data-gov="recovery-reject" data-id="${esc(r.id)}">Từ chối</button></div>` : '';
-        return `<div class="role-row"><div><strong>${esc(r.id)} · ${esc(r.target || r.username || r.name || 'Tài khoản')}</strong><small>${r.kind === 'username' ? 'Quên tên TK' : 'Quên mật khẩu'} · ${esc(r.submittedBy || 'Hàng chờ System Admin')} · ${formatShortTime(r.at)}</small>${actionBtns}</div><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Đã cấp mã' : 'Chờ xác minh'}</span></div>`;
+        const actionBtns = r.status === 'pending' ? `<div class="management-row-actions"><button type="button" class="management-action-btn is-accent" data-gov="recovery-approve" data-id="${esc(r.id)}">Duyệt</button><button type="button" class="management-action-btn" data-gov="recovery-reject" data-id="${esc(r.id)}">Từ chối</button></div>` : '';
+        return `<div class="role-row"><div class="management-row-body"><div class="management-row-head"><strong>${esc(r.id)} · ${esc(r.target || r.username || r.name || 'Tài khoản')}</strong><span class="badge" data-status="${r.status === 'done' ? 'completed' : 'pending'}">${r.status === 'done' ? 'Đã cấp mã' : 'Chờ xác minh'}</span></div><small>${r.kind === 'username' ? 'Quên tên TK' : 'Quên mật khẩu'} · ${esc(r.submittedBy || 'Hàng chờ System Admin')} · ${formatShortTime(r.at)}</small>${actionBtns}</div></div>`;
       }).join('');
       return glassCard(`Khôi phục truy cập (${list.length})`, rows || '<p class="management-copy">Hiện không có yêu cầu khôi phục nào trong hàng chờ.</p>', 'order');
     }
