@@ -115,16 +115,18 @@
 
   function adminOverview() {
     const { orders } = snapshot();
-    const metrics = `<div class="management-metrics">${metric('Đơn mẫu', orders.length)}${metric('Chuyến đang chạy', orders.filter(o => o.status === 'running').length)}${metric('Ticket mở', window.FleetWorkflow.tickets().filter(t => t.status === 'open').length)}</div>`;
-    const work = `<div class="management-rows">${actionRow('activity', 'activity', 'Nhật ký hoạt động Điều phối')}${actionRow('maintenance', 'gear', 'Yêu cầu bảo trì & Khóa TK')}${actionRow('tickets', 'alert', 'Ticket chỉ đọc')}</div>`;
+    const openTickets = window.FleetWorkflow.tickets().filter(t => t.status === 'open').length;
+    const metrics = `<div class="management-metrics">${metric('Đơn mẫu', orders.length)}${metric('Chuyến đang chạy', orders.filter(o => o.status === 'running').length)}${metric('Ticket mở', openTickets)}</div>`;
+    const work = `<div class="management-rows">${actionRow('activity', 'activity', 'Nhật ký hoạt động Điều phối', `${snapshot().activity.length} mục`)}${actionRow('maintenance', 'gear', 'Yêu cầu bảo trì & Khóa TK', 'Gửi System Admin')}${actionRow('tickets', 'alert', 'Ticket chỉ đọc', `${openTickets} ticket đang mở`)}</div>`;
     return `${glassCard('Hôm nay', metrics, 'chart')}${glassCard('Giám sát vận hành', work, 'layers')}${glassCard('Bản đồ đội xe', routeMap(), 'pin')}`;
   }
 
   function dispatchOverview() {
     const { orders, vehicles } = snapshot();
     const active = orders.filter(o => ['assigned', 'running'].includes(o.status));
+    const openTickets = window.FleetWorkflow.tickets().filter(t => t.status === 'open').length;
     const metrics = `<div class="management-metrics">${metric('Đơn chờ', orders.filter(o => o.status === 'pending').length)}${metric('Chờ TX / Chạy', active.length)}${metric('Xe sẵn sàng', vehicles.filter(v => v.availability === 'ready' && !active.some(o => o.plate === v.plate)).length)}</div>`;
-    const work = `<div class="management-rows">${actionRow('new-order', 'order', 'Tiếp nhận đơn từ Sale')}${actionRow('assignment', 'truck', 'Duyệt phân công (V1)')}${actionRow('evidence', 'camera', 'Bằng chứng 2 đầu & Ngoại lệ')}${actionRow('tickets', 'alert', 'Khẩn cấp 1 nút & Ticket')}</div>`;
+    const work = `<div class="management-rows">${actionRow('new-order', 'order', 'Tiếp nhận đơn từ Sale', `${orders.filter(o => o.status === 'pending').length} đơn chờ`)}${actionRow('assignment', 'truck', 'Duyệt phân công (V1)', `${active.length} chuyến đang chạy`)}${actionRow('evidence', 'camera', 'Bằng chứng 2 đầu & Ngoại lệ', `${active.length} chuyến cần theo dõi`)}${actionRow('tickets', 'alert', 'Khẩn cấp 1 nút & Ticket', `${openTickets} ticket đang mở`)}</div>`;
     return `${glassCard('Hôm nay', metrics, 'chart')}${glassCard('Công việc chính', work, 'layers')}${glassCard('Theo dõi hành trình', routeMap(), 'pin')}`;
   }
 
@@ -148,7 +150,8 @@
   }
 
   function dispatchMore() {
-    return glassCard('Chức năng Điều phối', `<div class="management-rows">${actionRow('evidence', 'camera', 'Bằng chứng 2 đầu & Ngoại lệ')}${actionRow('tickets', 'alert', 'Khẩn cấp & Ticket 2 chiều')}${actionRow('help-recovery', 'switch-account', 'Hỗ trợ gửi quên mật khẩu')}${actionRow('fleet', 'truck', 'Xe & tài xế (Ben/Cẩu/Đầu kéo)')}${actionRow('gps', 'pin', 'Theo dõi GPS Taris')}${actionRow('reports', 'chart', 'Báo cáo tháng')}</div>`, 'gear');
+    const openTickets = window.FleetWorkflow.tickets().filter(t => t.status === 'open').length;
+    return glassCard('Chức năng Điều phối', `<div class="management-rows">${actionRow('evidence', 'camera', 'Bằng chứng 2 đầu & Ngoại lệ', 'Kiểm ảnh & duyệt hoàn thành')}${actionRow('tickets', 'alert', 'Khẩn cấp & Ticket 2 chiều', `${openTickets} ticket đang mở`)}${actionRow('help-recovery', 'switch-account', 'Hỗ trợ gửi quên mật khẩu', 'Gửi hàng chờ System Admin')}${actionRow('fleet', 'truck', 'Xe & tài xế (Ben/Cẩu/Đầu kéo)', `${snapshot().vehicles.length} xe`)}${actionRow('gps', 'pin', 'Theo dõi GPS Taris', 'Chu kỳ 10 phút')}${actionRow('reports', 'chart', 'Báo cáo tháng', 'Tách viên / kg / m³')}</div>`, 'gear');
   }
 
   function dispatchScreen(screen) {
@@ -425,13 +428,16 @@
   });
 
   phone.addEventListener('change', render);
-  window.addEventListener('fleet:role-render', render);
   function refresh() {
     render();
     if (root.hidden || !activeScreen) return;
     if (activeScreen === 'tickets') window.FleetWorkflow.mountTicketWorkspace();
     else replacePage(activeRole, activeScreen);
   }
+  window.addEventListener('fleet:role-render', () => {
+    if (activeRole === currentRole()) refresh();
+    else render();
+  });
   window.addEventListener('fleet:render', refresh);
   window.addEventListener('fleet:workflow-sync', refresh);
   window.addEventListener('fleet:governance-render', refresh);

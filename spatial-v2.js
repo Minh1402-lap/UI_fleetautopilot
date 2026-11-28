@@ -1,11 +1,10 @@
-/* Mẫu 2 (Spatial UI kính phân tầng đậm-nhạt) cho UI thử nghiệm Fleet Autopilot.
+/* Mẫu 2 (Spatial UI kính phân tầng đậm-nhạt) — giao diện chính trên desktop (>=760px) cho UI thử nghiệm Fleet Autopilot.
  * Trách nhiệm:
- * - Thêm nút chuyển "Mẫu 1 / Mẫu 2" trên thanh đầu trang (ẩn với Tài xế và màn hình <760px).
- * - Khi bật Mẫu 2, dựng dashboard Bento gộp gọn, không trùng lặp các trang với nhau cho 3 vai trò:
+ * - Dựng dashboard Bento gộp gọn trên desktop (>=760px) cho 3 vai trò:
  *   Điều phối, Quản lý vận hành (Admin), Quản trị hệ thống (System Admin).
+ * - Điện thoại (<760px) giữ nguyên giao diện #management-phone (management-phone.js).
  * - Đọc dữ liệu dùng chung từ FleetPreview / FleetRoles / workflow / governance;
- *   mọi thao tác điều hướng, tạo đơn, kiểm tra chuyến, duyệt phân công đều nối thẳng về handler thật.
- * - Không sửa hoặc ghi đè hành vi Mẫu 1; tắt về Mẫu 1 khôi phục nguyên trạng 100%. */
+ *   mọi thao tác điều hướng, tạo đơn, kiểm tra chuyến, duyệt phân công đều nối thẳng về handler thật. */
 (() => {
   'use strict';
 
@@ -30,25 +29,21 @@
   let selectedVehiclePlate = '';
 
   function readInitialStyle() {
-    const param = new URLSearchParams(location.search).get('ui');
-    if (param === 'v1' || param === 'v2' || param === 'v3') return param;
+    // Mẫu 2 là giao diện chính duy nhất; chuẩn hóa tham số ui cũ nếu có.
+    const url = new URL(location.href);
+    const param = url.searchParams.get('ui');
+    if (param === 'v1' || param === 'v3') {
+      url.searchParams.set('ui', 'v2');
+      history.replaceState(null, '', url);
+    }
     try {
-      const saved = localStorage.getItem(STYLE_KEY);
-      if (saved === 'v1' || saved === 'v2' || saved === 'v3') return saved;
+      localStorage.setItem(STYLE_KEY, 'v2');
     } catch {}
     return 'v2';
   }
 
-  function saveStyle(next) {
-    uiStyle = next === 'v3' ? 'v3' : next === 'v2' ? 'v2' : 'v1';
-    try {
-      localStorage.setItem(STYLE_KEY, uiStyle);
-    } catch {}
-    const url = new URL(location.href);
-    if (uiStyle !== 'v1') url.searchParams.set('ui', uiStyle);
-    else url.searchParams.delete('ui');
-    history.replaceState(null, '', url);
-    window.dispatchEvent(new CustomEvent('fleet:ui-style', { detail: { style: uiStyle } }));
+  function saveStyle() {
+    uiStyle = 'v2';
   }
 
   function readJson(key, fallback) {
@@ -96,21 +91,6 @@
     });
   }
 
-  // Nút chuyển Mẫu 1 / Mẫu 2 / Mẫu 3 gắn vào thanh đầu trang để đổi qua lại nhanh
-  const styleSwitch = document.createElement('div');
-  styleSwitch.className = 'ui-style-switch';
-  styleSwitch.setAttribute('role', 'group');
-  styleSwitch.setAttribute('aria-label', 'Chọn mẫu giao diện');
-  styleSwitch.innerHTML =
-    '<button type="button" data-ui-style="v1" aria-pressed="true">Mẫu 1</button>' +
-    '<button type="button" data-ui-style="v2" aria-pressed="false">Mẫu 2</button>' +
-    '<button type="button" data-ui-style="v3" aria-pressed="false">Mẫu 3</button>';
-
-  const headerActions = $('.header-actions');
-  if (headerActions) {
-    headerActions.prepend(styleSwitch);
-  }
-
   // Khung gốc chứa lưới Bento Mẫu 2, đặt ngay trong #main trước footer
   const v2Root = document.createElement('section');
   v2Root.id = 'spatial-v2-root';
@@ -121,22 +101,8 @@
   if (mainEl && footerEl) mainEl.insertBefore(v2Root, footerEl);
   else mainEl?.append(v2Root);
 
-  // Khung gốc chứa bản Phone Mẫu 2 (<760px) cho 3 vai trò quản lý (không áp dụng Tài xế)
-  // Gắn trực tiếp vào body để không bị quy tắc ẩn con của #main trong management-phone.css chặn.
-  const v2Phone = document.createElement('section');
-  v2Phone.id = 'spatial-v2-phone';
-  v2Phone.setAttribute('aria-label', 'Giao diện điện thoại Mẫu 2');
-  v2Phone.hidden = true;
-  document.body.append(v2Phone);
-
-  let phoneTab = 'overview';
-
   function isDesktop() {
     return window.innerWidth >= 760;
-  }
-
-  function isPhone() {
-    return window.innerWidth < 760;
   }
 
   function isRoleHome() {
@@ -714,235 +680,6 @@
       </aside>`;
   }
 
-  // Gắn nút chuyển sang Mẫu 2 vào thanh trên của Phone Mẫu 1 (#management-phone)
-  function ensurePhoneV1Switch() {
-    const actions = document.querySelector('#management-phone .management-topbar-actions');
-    if (!actions || actions.querySelector('[data-ui-style-phone]')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'phone-style-toggle';
-    btn.dataset.uiStylePhone = 'v2';
-    btn.textContent = 'Mẫu 2';
-    btn.setAttribute('aria-label', 'Chuyển sang giao diện Mẫu 2');
-    actions.prepend(btn);
-  }
-
-  function renderPhoneV2(role) {
-    const s = api.snapshot();
-    const rSnap = roles.snapshot();
-    const gov = readGov();
-    const currentTheme = document.documentElement.dataset.theme || 'light';
-    const roleLabel = role === 'dispatch' ? 'Điều phối' : role === 'admin' ? 'Admin' : 'System Admin';
-
-    const pendingOrders = s.orders.filter((o) => o.status === 'pending');
-    const activeOrders = s.orders.filter((o) => ['assigned', 'running'].includes(o.status));
-    const readyVehicles = s.vehicles.filter(
-      (v) => v.availability === 'ready' && !activeOrders.some((o) => o.plate === v.plate)
-    );
-    const openTickets = readTickets().filter((t) => t.status === 'open');
-    const pendingRecovery = (gov.recovery || []).filter((r) => r.status === 'pending');
-    const pendingChanges = (gov.changes || []).filter((c) => ['pending', 'approved', 'designated'].includes(c.status));
-    const failedJobs = (gov.jobs || []).filter((j) => j.status === 'failed');
-    const mapOrder = pendingOrders.find((o) => o.id === s.selectedOrder) || activeOrders[0] || pendingOrders[0];
-
-    const mapCard = (title, countText) => `
-      <section class="v2p-card v2p-light v2p-hero">
-        <div class="v2p-hd"><h2>${esc(title)}</h2><span class="v2p-pill">${esc(countText)}</span></div>
-        <div class="v2p-map">
-          <svg viewBox="0 0 360 155" preserveAspectRatio="xMidYMid slice">
-            <g fill="none" stroke="var(--v2-map-road)" stroke-width="1.2">
-              <path d="M-10 42 L110 12 L230 52 L370 18"/>
-              <path d="M-10 105 L110 72 L240 112 L370 72"/>
-              <path d="M60 -5 L130 165 M185 -5 L245 165 M295 -5 L345 130"/>
-            </g>
-            <path d="M210 -10 C195 30 250 35 235 72 C220 105 265 120 275 165" fill="none" stroke="var(--v2-map-river)" stroke-width="18" stroke-linecap="round"/>
-            <path d="M68 48 C98 78 138 102 182 118 C220 96 258 72 302 52" fill="none" stroke="var(--v2-route)" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="68" cy="48" r="5" fill="var(--v2-route)"/>
-            <circle cx="302" cy="52" r="5" fill="var(--v2-route)"/>
-          </svg>
-          <span class="v2p-pin" style="left:8%;top:12%">${esc(mapOrder?.from || 'Điểm lấy mẫu')}</span>
-          <span class="v2p-pin" style="right:6%;top:14%">${esc(mapOrder?.to || 'Điểm giao mẫu')}</span>
-          <span class="v2p-pin" style="left:26%;bottom:12%"><span class="v2-dot v2-dot-green"></span>${esc(s.vehicles[0]?.plate || '51C-732.18')}</span>
-        </div>
-      </section>`;
-
-    let bodyHtml = '';
-    let navTabs = [];
-
-    if (role === 'dispatch') {
-      const focusOrder = pendingOrders.find((o) => o.id === s.selectedOrder) || pendingOrders[0];
-      navTabs = [
-        ['overview', 'dispatch', 'Điều phối'],
-        ['orders', 'order', 'Đơn hàng'],
-        ['fleet', 'pin', 'Đội xe'],
-        ['more', 'gear', 'Thêm'],
-      ];
-      bodyHtml = `
-        ${mapCard('Bản đồ đội xe', `${s.vehicles.filter((v) => v.availability !== 'maintenance').length} xe hoạt động`)}
-        <div class="v2p-kpis">
-          <div class="v2p-kpi v2-kpi-amber"><span>Chờ xe</span><strong>${String(pendingOrders.length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-blue"><span>Đang chạy</span><strong>${String(activeOrders.length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-green"><span>Sẵn sàng</span><strong>${String(readyVehicles.length).padStart(2, '0')}</strong></div>
-        </div>
-        <section class="v2p-card v2p-dark v2p-sec">
-          <div class="v2p-hd"><h3>Hàng chờ phân xe</h3><span class="v2-tag v2-tag-amber">${pendingOrders.length} đơn</span></div>
-          <div class="v2p-list">${
-            pendingOrders
-              .slice(0, 2)
-              .map(
-                (o) => `<button type="button" class="v2p-row" data-v2-action="focus-order" data-id="${esc(o.id)}">
-                  <div><strong>${esc(o.id)} · ${esc(o.material)} (${esc(qtyText(o))})</strong><small>${esc(o.from)} → ${esc(o.to)}</small></div>
-                  <span class="v2-tag v2-tag-amber">Chờ xe</span>
-                </button>`
-              )
-              .join('') || '<div class="v2-item-sub">Chưa có đơn chờ phân xe.</div>'
-          }</div>
-        </section>
-        <div class="v2p-pair">
-          ${(() => {
-            const v0 = readyVehicles[0] || s.vehicles[0];
-            const vWarn = s.vehicles.find((v) => v.gps === 'stale' || v.gps === 'offline') || s.vehicles[1] || s.vehicles[0];
-            const st0 = v0 && activeOrders.some((o) => o.plate === v0.plate) ? 'Đang chạy' : v0?.availability === 'maintenance' ? 'Bảo trì' : 'Sẵn sàng nhận đơn';
-            const st1 = vWarn?.gps === 'offline' ? 'Mất tín hiệu GPS' : vWarn?.gps === 'stale' ? 'Cần kiểm tra GPS' : 'Có tín hiệu GPS';
-            return `<div class="v2p-card v2p-light v2p-mini">
-              <strong>${esc(v0?.plate || '—')}</strong>
-              <small>${esc(st0)}</small>
-            </div>
-            <div class="v2p-card v2p-dark v2p-mini">
-              <strong>${esc(vWarn?.plate || '—')}</strong>
-              <small>${esc(st1)}</small>
-            </div>`;
-          })()}
-        </div>
-        <section class="v2p-card v2p-light v2p-act">
-          <div class="v2p-act-top">
-            <div><strong>Điều phối nhanh · ${esc(focusOrder?.id || '—')}</strong><small>${focusOrder ? `${esc(focusOrder.material)} · ${esc(focusOrder.from)} → ${esc(focusOrder.to)}` : 'Chưa có đơn chờ'}</small></div>
-            <button type="button" class="v2-ai-chip" data-v2-action="ai-suggest" ${focusOrder ? '' : 'disabled'}>${icon('spark')}Đề xuất AI</button>
-          </div>
-          <div class="v2p-ai-row">
-            ${readyVehicles
-              .slice(0, 3)
-              .map((v) => {
-                const isChosen = (s.selectedVehicle || readyVehicles[0]?.plate) === v.plate;
-                return `<button type="button" class="v2p-veh" data-v2-action="pick-vehicle" data-id="${esc(v.plate)}" aria-pressed="${isChosen}">${esc(v.plate)}</button>`;
-              })
-              .join('')}
-            <button type="button" class="v2p-btn" data-v2-action="quick-assign" ${focusOrder ? '' : 'disabled'}>Duyệt</button>
-          </div>
-        </section>`;
-    } else if (role === 'admin') {
-      navTabs = [
-        ['overview', 'home', 'Tổng quan'],
-        ['activity', 'activity', 'Nhật ký'],
-        ['tickets', 'alert', 'Ticket'],
-        ['more', 'gear', 'Thêm'],
-      ];
-      const days = [...new Set(s.orders.map((o) => o.day))].sort();
-      const lastMonth = (days[days.length - 1] || '2026-11-16').slice(0, 7);
-      const months = Array.from({ length: 6 }, (_, i) => {
-        const d = new Date(`${lastMonth}-01T00:00:00Z`);
-        d.setUTCMonth(d.getUTCMonth() - 5 + i);
-        return d.toISOString().slice(0, 7);
-      });
-      const series = months.map((m) => ({
-        label: `T${Number(m.slice(5))}`,
-        total: s.orders.filter((o) => o.day.startsWith(m)).length,
-      }));
-      const peak = Math.max(2, ...series.map((x) => x.total));
-      bodyHtml = `
-        ${mapCard('Bản đồ đội xe toàn công ty', `${s.vehicles.filter((v) => v.availability !== 'maintenance').length} xe hoạt động`)}
-        <div class="v2p-kpis">
-          <div class="v2p-kpi v2-kpi-blue"><span>Tổng đơn</span><strong>${String(s.orders.length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-amber"><span>Bảo trì</span><strong>${String((gov.maintenance || []).filter((m) => m.status === 'approved').length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-green"><span>Ticket mở</span><strong>${String(openTickets.length).padStart(2, '0')}</strong></div>
-        </div>
-        <section class="v2p-card v2p-dark v2p-sec">
-          <div class="v2p-hd"><h3>Thống kê đơn 6 tháng (đơn)</h3><span class="v2-tag v2-tag-blue">Tổng ${s.orders.length}</span></div>
-          <div class="v2p-bars">${series
-            .map((x, idx) => `<div class="v2p-bcol ${idx === series.length - 1 ? 'act' : ''}"><b>${x.total}</b><div class="v2p-btr"><span style="height:${Math.max(Math.round((x.total / peak) * 100), x.total ? 16 : 6)}%"></span></div><i>${x.label}</i></div>`)
-            .join('')}</div>
-        </section>
-        <div class="v2p-pair">
-          <div class="v2p-card v2p-light v2p-mini"><strong>Nhật ký Điều phối</strong><small>${rSnap.audit.length} thao tác chỉ đọc</small></div>
-          <div class="v2p-card v2p-dark v2p-mini"><strong>Ticket (chỉ đọc)</strong><small>${openTickets.length} sự cố đang mở</small></div>
-        </div>
-        <section class="v2p-card v2p-light v2p-act">
-          <div class="v2p-act-top">
-            <div><strong>Đơn chưa phân xe (${pendingOrders.length})</strong><small>${pendingOrders[0] ? `${esc(pendingOrders[0].id)} · ${esc(pendingOrders[0].material)}` : 'Không có đơn chờ'}</small></div>
-            <button type="button" class="v2p-btn" data-v2-phone-open="activity">Xem</button>
-          </div>
-        </section>`;
-    } else {
-      navTabs = [
-        ['overview', 'home', 'Tổng quan'],
-        ['accounts', 'switch-account', 'Tài khoản'],
-        ['requests', 'order', 'Yêu cầu'],
-        ['more', 'gear', 'Thêm'],
-      ];
-      const activeUsers = (rSnap.users || []).filter((u) => !u.deleted && u.active);
-      bodyHtml = `
-        <section class="v2p-card v2p-light v2p-hero">
-          <div class="v2p-hd"><h2>Giám sát hạ tầng</h2><span class="v2p-pill">Bản thử · 4 phần</span></div>
-          <div class="v2p-sys-2x2">
-            <div class="v2p-sys-tile"><span class="v2-tag v2-tag-blue">GPS Taris</span><b>Chu kỳ 10p</b><small>Chưa nối API thật</small></div>
-            <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">MongoDB</span><b>Dữ liệu mẫu</b><small>Sao lưu định kỳ</small></div>
-            <div class="v2p-sys-tile"><span class="v2-tag v2-tag-green">Cloudflare</span><b>Zero Trust</b><small>Đã chốt · Chưa cấu hình</small></div>
-            <div class="v2p-sys-tile"><span class="v2-tag v2-tag-amber">AI V1</span><b>Chờ duyệt</b><small>Lỗi mẫu: ${failedJobs.length}</small></div>
-          </div>
-        </section>
-        <div class="v2p-kpis">
-          <div class="v2p-kpi v2-kpi-blue"><span>Tài khoản</span><strong>${String(activeUsers.length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-amber"><span>Đổi quyền</span><strong>${String(pendingChanges.length).padStart(2, '0')}</strong></div>
-          <div class="v2p-kpi v2-kpi-red"><span>Tác vụ lỗi</span><strong>${String(failedJobs.length).padStart(2, '0')}</strong></div>
-        </div>
-        <section class="v2p-card v2p-dark v2p-sec">
-          <div class="v2p-hd"><h3>Nhật ký an ninh & thay đổi</h3><span class="v2-tag v2-tag-blue">${rSnap.system.length} mục</span></div>
-          <div class="v2p-list">${(rSnap.system || [])
-            .slice(0, 2)
-            .map(
-              (l) => `<div class="v2p-row"><div><strong>${formatShortTime(l.at)} · ${esc(l.action)}</strong><small>${esc(l.actor)} · ${esc(l.before || '—')} → ${esc(l.after || '—')}</small></div><span class="v2-tag v2-tag-blue">Log</span></div>`
-            )
-            .join('')}</div>
-        </section>
-        <div class="v2p-pair">
-          <div class="v2p-card v2p-light v2p-mini"><strong>Tài khoản nội bộ</strong><small>${activeUsers.length} đang hoạt động</small></div>
-          <div class="v2p-card v2p-dark v2p-mini"><strong>Passkey quản trị</strong><small>Admin & System Admin</small></div>
-        </div>
-        <section class="v2p-card v2p-light v2p-act">
-          <div class="v2p-act-top">
-            <div><strong>Quản lý tài khoản & khôi phục</strong><small>Cấp tài khoản thường · Không cần Admin duyệt</small></div>
-            <button type="button" class="v2p-btn" data-v2-phone-open="accounts">Mở</button>
-          </div>
-        </section>`;
-    }
-
-    v2Phone.innerHTML = `
-      <div class="v2p-topbar" role="banner">
-        <div class="v2p-brand">
-          <span class="hs-brand-mark" aria-hidden="true"></span>
-          <span>${esc(roleLabel)}</span>
-        </div>
-        <div class="v2p-top-actions">
-          <button type="button" class="v2p-pill-btn" data-ui-style-phone="v1" aria-label="Chuyển về Mẫu 1">Mẫu 1</button>
-          <select class="v2p-theme-sel" aria-label="Chọn nền giao diện">
-            <option value="light" ${currentTheme === 'light' ? 'selected' : ''}>Sáng</option>
-            <option value="dark" ${currentTheme === 'dark' ? 'selected' : ''}>Tối</option>
-            <option value="amber" ${currentTheme === 'amber' ? 'selected' : ''}>Hổ phách</option>
-            <option value="moss" ${currentTheme === 'moss' ? 'selected' : ''}>Rêu mờ</option>
-          </select>
-          <a class="v2p-link-btn" href="./">Vai trò</a>
-        </div>
-      </div>
-      <div class="v2p-stack">${bodyHtml}</div>
-      <nav class="v2p-dock" aria-label="Điều hướng Phone Mẫu 2">
-        ${navTabs
-          .map(
-            ([id, ico, lbl]) => `<button type="button" class="v2p-dock-tab" data-v2-phone-tab="${id}" ${phoneTab === id ? 'aria-current="page"' : ''}>${icon(ico)}<span>${esc(lbl)}</span></button>`
-          )
-          .join('')}
-      </nav>`;
-  }
-
   // Đồng bộ thanh menu pill khi ẩn các tab trùng lặp để trang đang mở luôn đánh dấu chính xác
   function syncNavLabelsAndActive(role) {
     const params = new URLSearchParams(location.search);
@@ -1005,40 +742,25 @@
     const role = roles.role();
     const eligibleRole = !isRoleHome() && role !== 'driver';
     const activeDesktopV2 = uiStyle === 'v2' && isDesktop() && eligibleRole;
-    const activePhoneV2 = uiStyle === 'v2' && isPhone() && eligibleRole;
     const showBento = activeDesktopV2 && shouldShowBento();
 
-    styleSwitch.querySelectorAll('[data-ui-style]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.uiStyle === uiStyle));
-    });
-
-    document.documentElement.classList.toggle('ui-v2-html', activeDesktopV2 || activePhoneV2);
-    if (activeDesktopV2 || activePhoneV2) {
+    document.documentElement.classList.toggle('ui-v2-html', activeDesktopV2);
+    if (activeDesktopV2) {
       document.documentElement.style.setProperty('background-color', 'var(--v2-bg-solid)', 'important');
       document.documentElement.style.setProperty('background-image', 'var(--v2-bg-grad)', 'important');
       document.documentElement.style.setProperty('background-attachment', 'fixed', 'important');
-    } else if (uiStyle !== 'v3') {
+    } else {
       document.documentElement.style.removeProperty('background-color');
       document.documentElement.style.removeProperty('background-image');
       document.documentElement.style.removeProperty('background-attachment');
     }
     document.body.classList.toggle('ui-v2', activeDesktopV2);
     document.body.classList.toggle('ui-v2-bento-active', showBento);
-    document.body.classList.toggle('ui-v2-phone', activePhoneV2);
+    document.body.classList.remove('ui-v2-phone');
     v2Root.hidden = !showBento;
-    v2Phone.hidden = !activePhoneV2;
 
     if (activeDesktopV2) {
       syncNavLabelsAndActive(role);
-    }
-
-    if (isPhone() && eligibleRole) {
-      ensurePhoneV1Switch();
-    }
-
-    if (activePhoneV2) {
-      renderPhoneV2(role);
-      return;
     }
 
     if (!showBento) return;
@@ -1046,17 +768,6 @@
     else if (role === 'admin') renderAdminBento();
     else if (role === 'admin_system') renderSystemAdminBento();
   }
-
-  // Xử lý bấm nút chuyển Mẫu 1 / Mẫu 2
-  styleSwitch.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-ui-style]');
-    if (!btn) return;
-    saveStyle(btn.dataset.uiStyle);
-    if (uiStyle === 'v1') {
-      api.render();
-    }
-    sync();
-  });
 
   // Xử lý tương tác trên lưới Bento Mẫu 2: ủy quyền về đúng luồng hiện có của prototype
   v2Root.addEventListener('click', (e) => {
@@ -1149,41 +860,8 @@
     }
   });
 
-  // Chuyển Mẫu 1 / Mẫu 2 trên Phone và xử lý sự kiện bên trong #spatial-v2-phone
+  // Bỏ focus ngay sau khi bấm chuột để :focus-within không giữ thanh menu mở sau khi chuyển trang
   document.addEventListener('click', (e) => {
-    const phoneToggle = e.target.closest('[data-ui-style-phone]');
-    if (phoneToggle) {
-      saveStyle(phoneToggle.dataset.uiStylePhone);
-      phoneTab = 'overview';
-      sync();
-      return;
-    }
-    const phoneTabBtn = e.target.closest('[data-v2-phone-tab],[data-v2-phone-open]');
-    if (phoneTabBtn) {
-      const target = phoneTabBtn.dataset.v2PhoneTab || phoneTabBtn.dataset.v2PhoneOpen;
-      if (target === 'overview') {
-        phoneTab = 'overview';
-        sync();
-        return;
-      }
-      // Chuyển tạm về màn con chi tiết của Phone để giữ trọn luồng nghiệp vụ hiện có
-      saveStyle('v1');
-      sync();
-      setTimeout(() => {
-        const navBtn = document.querySelector(`#management-phone [data-management-screen="${CSS.escape(target)}"]`);
-        if (navBtn) {
-          navBtn.click();
-        } else {
-          const url = new URL(location.href);
-          url.searchParams.delete('flow');
-          url.searchParams.set('phone_view', target);
-          history.pushState(null, '', url);
-          window.dispatchEvent(new PopStateEvent('popstate'));
-        }
-      }, 30);
-      return;
-    }
-    // Bỏ focus ngay sau khi bấm chuột để :focus-within không giữ thanh menu mở sau khi chuyển trang
     const sbBtn = e.target.closest('.sidebar a, .sidebar button');
     if (sbBtn && uiStyle === 'v2' && isDesktop() && e.detail > 0) {
       sbBtn.blur();
@@ -1195,59 +873,10 @@
         }
       });
     }
-    if (v2Phone.contains(e.target)) {
-      const actBtn = e.target.closest('[data-v2-action]');
-      if (!actBtn) return;
-      const action = actBtn.dataset.v2Action;
-      const id = actBtn.dataset.id || '';
-      if (action === 'focus-order') {
-        const s = api.snapshot();
-        if (s && id) s.selectedOrder = id;
-        const picker = $('#dispatch-order');
-        if (picker && [...picker.options].some((o) => o.value === id)) {
-          picker.value = id;
-          picker.dispatchEvent(new Event('change', { bubbles: true }));
-        } else {
-          api.render?.();
-        }
-        sync();
-      } else if (action === 'ai-suggest') {
-        $('#suggest')?.click();
-        setTimeout(sync, 20);
-      } else if (action === 'pick-vehicle') {
-        document.querySelector(`.vehicle[data-vehicle="${CSS.escape(id)}"]`)?.click();
-        setTimeout(sync, 20);
-      } else if (action === 'quick-assign' || action === 'dispatch-order') {
-        if (action === 'dispatch-order') {
-          const picker = $('#dispatch-order');
-          if (picker && [...picker.options].some((o) => o.value === id)) {
-            picker.value = id;
-            picker.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }
-        $('#assign')?.click();
-      }
-    }
   });
 
-  v2Phone.addEventListener('change', (e) => {
-    if (!e.target.classList.contains('v2p-theme-sel')) return;
-    const sel = $('#theme-select');
-    if (sel) {
-      sel.value = e.target.value;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  });
-
-  // Đồng bộ lại khi đổi vai trò, đổi trang, đổi mẫu UI, cập nhật dữ liệu mẫu hoặc thay đổi kích thước cửa sổ
-  window.addEventListener('fleet:ui-style', (e) => {
-    const next = e.detail?.style;
-    if (next === 'v1' || next === 'v2' || next === 'v3') {
-      uiStyle = next;
-      requestAnimationFrame(sync);
-    }
-  });
-  window.FleetUIStyle = { get: () => uiStyle, set: saveStyle };
+  // Đồng bộ lại khi đổi vai trò, đổi trang, cập nhật dữ liệu mẫu hoặc thay đổi kích thước cửa sổ
+  window.FleetUIStyle = { get: () => 'v2', set: saveStyle };
   const sidebarEl = document.querySelector('.sidebar');
   if (sidebarEl) {
     sidebarEl.addEventListener('mouseleave', () => {

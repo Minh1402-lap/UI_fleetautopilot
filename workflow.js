@@ -204,8 +204,11 @@
     shownTicketId = ticket?.id || '';
     ticketId = shownTicketId;
     const leftTools = `<div class="ticket-panel-tools"><select id="ticket-filter" aria-label="Trạng thái ticket"><option value="open" ${filter === 'open' ? 'selected' : ''}>Đang mở</option><option value="closed" ${filter === 'closed' ? 'selected' : ''}>Đã đóng</option><option value="all" ${filter === 'all' ? 'selected' : ''}>Tất cả</option></select>${role() === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : ''}</div>`;
-    const rightTools = `<div class="ticket-panel-tools">${ticket && ticket.status === 'open' && role() === 'dispatch' ? `${btn('Đóng ticket', 'ticket-close', ticket.id)}${ticket.order ? btn(`Xử lý ${ticket.order}`, 'trip-exception', ticket.order) : ''}` : ''}${btn('Quay lại', 'leave-tickets')}</div>`;
-    const back = mount && ticket ? btn('← Kênh', 'ticket-select') : '';
+    const isPhoneThread = Boolean(mount && ticket);
+    const rightTools = isPhoneThread
+      ? `<div class="ticket-panel-tools">${btn('Quay lại', 'leave-tickets')}</div>`
+      : `<div class="ticket-panel-tools">${ticket && ticket.status === 'open' && role() === 'dispatch' ? `${btn('Đóng ticket', 'ticket-close', ticket.id)}${ticket.order ? btn(`Xử lý ${ticket.order}`, 'trip-exception', ticket.order) : ''}` : ''}${btn('Quay lại', 'leave-tickets')}</div>`;
+    const back = isPhoneThread ? btn('← Kênh', 'ticket-select') : '';
     const scroll = view.querySelector('.ticket-messages');
     const wasAtEnd = !scroll || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 30;
     const scrollTop = scroll?.scrollTop || 0;
@@ -214,7 +217,7 @@
     view.innerHTML = `<section class="page-heading"><span class="heading-icon">${icon('alert')}</span><h1>Sự cố & Ticket</h1></section>
       <div class="workflow-grid ticket-workspace ${ticket ? 'ticket-thread-open' : ''}">` +
       panel('Kênh ticket', `<div class="ticket-channels-list">${list.map((t) => `<button type="button" class="ticket-card" data-workflow-action="ticket-select" data-id="${esc(t.id)}" aria-current="${ticket?.id === t.id}"><strong>#${esc(t.code)} · ${t.emergency ? 'KHẨN CẤP 1 NÚT' : esc(t.kind)}</strong><small>${esc(t.description.slice(0, 95))}</small><small>${esc(t.order || 'Không gắn chuyến')} · ${esc(t.plate || 'Chưa có xe')}</small>${badge(t.status === 'closed' ? 'Đã đóng' : t.emergency ? 'Khẩn cấp · Mở' : 'Đang mở', t.status === 'closed' ? 'completed' : t.emergency ? 'neutral' : 'pending')}</button>`).join('') || '<p class="empty">Chưa có ticket trong nhóm này.</p>'}</div>`, 'order', leftTools) +
-      panel(ticket ? `#${esc(ticket.code)} · ${ticket.emergency ? 'Khẩn cấp' : esc(ticket.kind)}` : 'Trao đổi', ticket ? thread(ticket) : '<p class="empty">Chọn một kênh để xem hội thoại.</p>', 'activity', back + rightTools) +
+      panel(ticket ? `#${esc(ticket.code)} · ${ticket.emergency ? 'Khẩn cấp' : esc(ticket.kind)}` : 'Trao đổi', ticket ? thread(ticket, isPhoneThread) : '<p class="empty">Chọn một kênh để xem hội thoại.</p>', 'activity', back + rightTools) +
       '</div>';
     const messages = view.querySelector('.ticket-messages');
     if (messages) messages.scrollTop = wasAtEnd ? messages.scrollHeight : scrollTop;
@@ -236,8 +239,17 @@
     return img + audio;
   }
 
-  function thread(t) {
-    const metaBadges = `<div class="ticket-meta-bar">
+  function thread(t, isPhoneThread = false) {
+    const phoneActions =
+      isPhoneThread && t.status === 'open' && role() === 'dispatch'
+        ? `<div class="phone-ticket-actions">${btn('Đóng ticket', 'ticket-close', t.id)}${t.order ? btn(`Xử lý ${t.order}`, 'trip-exception', t.order) : ''}</div>`
+        : '';
+    const metaBadges = isPhoneThread
+      ? `<div class="phone-ticket-subbar">
+          <div class="phone-ticket-meta">${esc(t.order || '—')} · ${esc(t.plate || '—')} · ${esc(t.driver)} · ${clock(t.at)}${t.phoneGps ? ` · ${formatMessageText(t.phoneGps)}` : ''}</div>
+          ${phoneActions}
+        </div>`
+      : `<div class="ticket-meta-bar">
       <span><strong>Chuyến / xe:</strong> ${esc(t.order || '—')} · ${esc(t.plate || '—')}</span>
       <span><strong>Tài xế:</strong> ${esc(t.driver)}</span>
       <span><strong>Lúc:</strong> ${clock(t.at)}</span>

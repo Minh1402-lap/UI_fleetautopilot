@@ -64,13 +64,142 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
   }
 }
 @media (max-width: 759px) {
+  .management-page[data-management-page="tickets"] { padding-bottom: 6px; overflow: hidden; }
   [data-phone-ticket-workspace] { height: 100%; }
   [data-phone-ticket-workspace] > .page-heading { display: none; }
-  [data-phone-ticket-workspace] .ticket-workspace { height: 100%; margin: 0; }
-  [data-phone-ticket-workspace] .ticket-workspace > .panel { padding: 12px; overflow: hidden; }
+  [data-phone-ticket-workspace] .ticket-workspace {
+    height: 100%;
+    margin: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-phone-ticket-workspace] .ticket-workspace > .panel {
+    height: 100%;
+    padding: 10px 11px;
+    overflow: hidden;
+  }
   [data-phone-ticket-workspace] .ticket-thread-open > .panel:first-child,
   [data-phone-ticket-workspace] .ticket-workspace:not(.ticket-thread-open) > .panel:last-child { display: none; }
+  /* Thu gọn phần đầu hội thoại trên Phone giống chat Tài xế, nhường tối đa chiều cao cho khung chat */
+  #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: nowrap;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    order: 2;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-thread-open > .panel:last-child > .panel-heading h2 svg {
+    display: none;
+  }
+  #management-phone [data-phone-ticket-workspace] [data-workflow-action="ticket-select"] {
+    order: 1;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-panel-tools {
+    order: 3;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-panel-tools button,
+  #management-phone [data-phone-ticket-workspace] .phone-ticket-actions button {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #management-phone [data-phone-ticket-workspace] .phone-ticket-subbar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  #management-phone [data-phone-ticket-workspace] .phone-ticket-meta {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #management-phone [data-phone-ticket-workspace] .phone-ticket-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    margin: 6px 0;
+    gap: 8px;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-message {
+    padding: 9px 11px;
+    max-width: 92%;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-compose {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
   [data-phone-ticket-workspace] .ticket-meta-bar { font-size: 11px; gap: 4px 10px; }
-  [data-phone-ticket-workspace] .ticket-compose-bar button,
-  [data-phone-ticket-workspace] .ticket-file-btn { width: auto; min-width: 0; padding-inline: 7px; }
+  #management-phone [data-phone-ticket-workspace] .ticket-compose-bar {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 6px;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-file-btn,
+  #management-phone [data-phone-ticket-workspace] .ticket-voice-btn {
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    height: 30px;
+    min-height: 30px !important;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-file-btn { grid-column: 1; }
+  #management-phone [data-phone-ticket-workspace] .ticket-voice-btn { grid-column: 2; }
+  #management-phone [data-phone-ticket-workspace] .ticket-compose-bar textarea {
+    grid-column: 1 / 4;
+    grid-row: 2;
+    width: 100%;
+    height: 38px;
+    min-height: 38px;
+    padding: 9px 12px;
+  }
+  #management-phone [data-phone-ticket-workspace] .ticket-send-btn {
+    grid-column: 4;
+    grid-row: 2;
+    width: auto;
+    min-width: 0;
+    height: 38px;
+    min-height: 38px !important;
+    padding: 0 14px;
+  }
 }
