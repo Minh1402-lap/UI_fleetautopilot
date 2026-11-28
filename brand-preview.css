@@ -26,7 +26,8 @@
   height: 38px;
   flex: 0 0 auto;
   color: var(--brand-mark);
-  background-color: currentColor;
+  /* Dùng trực tiếp biến màu nền để WebKit/iOS Safari luôn tô lại khi đổi chủ đề */
+  background-color: var(--brand-mark);
   -webkit-mask: url("assets/brand/huong-sen-symbol.svg") center / contain no-repeat;
   mask: url("assets/brand/huong-sen-symbol.svg") center / contain no-repeat;
 }
@@ -37,7 +38,7 @@
   height: 28px;
   flex: 0 0 146px;
   color: var(--brand-mark);
-  background-color: currentColor;
+  background-color: var(--brand-mark);
   -webkit-mask: url("assets/brand/huong-sen-wordmark.svg") left center / contain no-repeat;
   mask: url("assets/brand/huong-sen-wordmark.svg") left center / contain no-repeat;
 }

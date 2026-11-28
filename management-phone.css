@@ -38,7 +38,16 @@ html.kbd-open #management-phone .management-content { bottom: 6px; }
   background: color-mix(in srgb, var(--v2-accent, var(--action)) 14%, transparent);
 }
 #management-phone .management-sub-back { margin-bottom: 10px; display: flex; align-items: center; }
-#management-phone .management-sub-back .v2p-pill-btn { min-height: 34px; padding: 5px 12px; }
+/* Nút pill trong thẻ tối (.management-card) và nút Quay lại luôn đủ tương phản trên cả 4 nền */
+#management-phone .management-sub-back .v2p-pill-btn {
+  min-height: 34px; padding: 5px 12px;
+  background: var(--nested); color: var(--ink); border: 1px solid var(--rim);
+}
+#management-phone .management-card .v2p-pill-btn {
+  min-height: 32px; padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.12); color: var(--v2-dark-ink, #f1f5f9);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
 #management-phone .phone-order-filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 #management-phone .phone-order-filters input,
 #management-phone .phone-order-filters select {
