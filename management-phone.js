@@ -57,7 +57,7 @@
     admin_system: {
       title: 'Quản trị hệ thống',
       subtitle: 'Hệ thống',
-      screens: ['overview', 'accounts', 'requests', 'more', 'recovery', 'connections', 'data', 'controls', 'backups', 'logs'],
+      screens: ['overview', 'accounts', 'requests', 'more', 'tickets', 'recovery', 'connections', 'data', 'controls', 'backups', 'logs'],
       navigation: [
         ['overview', 'home', 'Tổng quan'],
         ['accounts', 'layers', 'Tài khoản'],
