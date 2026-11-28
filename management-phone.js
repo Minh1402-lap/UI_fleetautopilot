@@ -79,7 +79,8 @@
   function screenFromUrl(role) {
     const params = new URL(location.href).searchParams;
     const requested = params.get('phone_view') || (params.get('flow') === 'tickets' ? 'tickets' : '');
-    return roleConfig[role].screens.includes(requested) ? requested : 'overview';
+    // Chỉ mặc định overview khi URL không chỉ định màn hình; nếu có màn hình lạ thì chuyển sang trang 404.
+    return requested || 'overview';
   }
 
   function glassCard(title, content, iconName = 'layers', className = '') {
@@ -514,7 +515,7 @@
       const rows = logs.map(l => `<div class="role-row"><div><strong>${formatShortTime(l.at)} · ${esc(l.action)}</strong><small>${esc(l.actor)} · ${esc(l.before || '—')} → ${esc(l.after || '—')}</small></div></div>`).join('');
       return glassCard(`Nhật ký hệ thống (${logs.length})`, rows || '<p class="management-copy">Chưa có nhật ký.</p>', 'activity');
     }
-    return emptyPage('Hệ thống', 'Không tìm thấy mục yêu cầu.', 'gear', 'overview');
+    return emptyPage('404 · Không tìm thấy trang', `Mục "${esc(screen)}" không tồn tại trong giao diện Hệ thống.`, 'alert', 'overview');
   }
 
   function activeNavigationId(role, screen) {
@@ -523,6 +524,7 @@
       : role === 'admin'
         ? ['gps', 'reports', 'tickets', 'maintenance', 'role-review']
         : ['tickets', 'recovery', 'connections', 'data', 'controls', 'backups', 'logs'];
+    if (!roleConfig[role].screens.includes(screen)) return 'overview';
     if (moreScreens.includes(screen)) return 'more';
     if (role === 'dispatch' && screen === 'new-order') return 'orders';
     return screen;

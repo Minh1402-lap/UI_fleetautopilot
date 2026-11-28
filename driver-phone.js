@@ -354,22 +354,30 @@
   function screenFromUrl() {
     const params = new URL(location.href).searchParams;
     const screen = params.get('phone_view');
-    if (['map', 'trip', 'pickup', 'delivery', 'tickets'].includes(screen)) return screen;
+    if (screen) return screen;
     return params.get('flow') === 'tickets' ? 'tickets' : 'map';
   }
 
   function screenTitle(screen) {
-    return { map: 'Bản đồ', trip: 'Chuyến của tôi', pickup: 'Ảnh lấy hàng', delivery: 'Ảnh giao hàng', tickets: 'Ticket' }[screen];
+    return { map: 'Bản đồ', trip: 'Chuyến của tôi', pickup: 'Ảnh lấy hàng', delivery: 'Ảnh giao hàng', tickets: 'Ticket' }[screen] || '404 · Không tìm thấy';
   }
 
   function screenContent(screen) {
-    return screen === 'map' ? mapScreen() : screen === 'trip' ? tripScreen() : secondaryScreen(screen);
+    if (screen === 'map') return mapScreen();
+    if (screen === 'trip') return tripScreen();
+    if (['pickup', 'delivery', 'tickets'].includes(screen)) return secondaryScreen(screen);
+    return `<section class="phone-secondary phone-glass" aria-label="404 Không tìm thấy trang">
+      <div class="phone-secondary-icon">${icon('alert')}</div>
+      <h1>404 · Không tìm thấy trang</h1>
+      <p>Mục "${esc(screen)}" không tồn tại trên giao diện Tài xế.</p>
+      <div class="phone-secondary-actions"><button type="button" class="primary" data-phone-screen="map">Về bản đồ</button></div>
+    </section>`;
   }
 
   function tabIndex(screen) {
-    if (screen === 'map') return 0;
     if (screen === 'tickets') return 2;
-    return 1;
+    if (['trip', 'pickup', 'delivery'].includes(screen)) return 1;
+    return 0;
   }
 
   function padPosition(index) {
