@@ -5,10 +5,14 @@ body.driver-phone-active #main > :not(#driver-phone),
 body.driver-phone-active .sidebar { display: none !important; }
 body.driver-phone-active .app { margin: 0; width: 100%; max-width: none; padding: 0; }
 body.driver-phone-active #main { padding: 0; margin: 0; }
-html:has(body.driver-phone-active), body.driver-phone-active { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; overscroll-behavior: none !important; }
-#driver-phone { position: fixed; top: 0; left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
+html:has(body.driver-phone-active), body.driver-phone-active { width: 100% !important; height: 100% !important; overflow: hidden !important; overscroll-behavior: none !important; }
+#driver-phone { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; bottom: auto; height: var(--vvh, 100svh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
 html.kbd-open #driver-phone .phone-nav { display: none; }
 html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
+/* Khi vào khung chat ticket, ẩn 2 thanh trên để nhường tối đa chiều cao cho hội thoại */
+#driver-phone:has(.phone-chat-shell) .v2p-topbar,
+#driver-phone:has(.phone-chat-shell) .phone-driver-bar { display: none !important; }
+#driver-phone:has(.phone-chat-shell) .phone-secondary.phone-chat-shell { top: max(8px, env(safe-area-inset-top)); }
 #driver-phone * { box-sizing: border-box; min-width: 0; }
 #driver-phone button { font: inherit; cursor: pointer; touch-action: manipulation; min-height: 48px; }
 #driver-phone button:disabled { opacity: .45; cursor: not-allowed; }

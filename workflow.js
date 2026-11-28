@@ -978,6 +978,7 @@
   if (window.visualViewport) {
     const syncVv = () => {
       const vv = window.visualViewport;
+      document.documentElement.style.setProperty('--vvt', `${Math.max(0, vv.offsetTop)}px`);
       document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
       const isMob = matchMedia('(max-width: 759px)').matches;
       const focused = document.activeElement?.matches('input, textarea') && document.activeElement.closest('#driver-phone, #management-phone');
@@ -990,9 +991,13 @@
       if (!matchMedia('(max-width: 759px)').matches) return;
       if (!e.target.matches?.('input, textarea') || !e.target.closest('#driver-phone, #management-phone')) return;
       syncVv();
+      setTimeout(syncVv, 60);
+      setTimeout(syncVv, 180);
+      setTimeout(syncVv, 350);
     });
     document.addEventListener('focusout', () => {
       setTimeout(syncVv, 80);
+      setTimeout(syncVv, 300);
     });
     syncVv();
   }
