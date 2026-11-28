@@ -23,7 +23,7 @@
   let chatImageName = '';
   let chatAudioUrl = '';
   let chatVoiceDuration = '';
-  let chatDraft = '', voiceSession = null, stopVoice = null, emergencyCapture = null, openingTicket = false;
+  let chatDraft = '', voiceSession = null, stopVoice = null, emergencyCapture = null, emergencyModal = null, openingTicket = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const safeMedia = (url, prefix) => (typeof url === 'string' && url.startsWith(prefix) ? url : '');
 
@@ -70,8 +70,10 @@
     </section>`;
   }
 
-  function emergency() {
-    return `<button type="button" class="phone-emergency" data-phone-action="emergency" ${emergencyCapture ? 'disabled' : ''}>${icon('alert')}${emergencyCapture ? 'Đang chụp…' : 'Khẩn cấp'}</button>`;
+  function emergency(compact = false) {
+    const cls = compact ? 'phone-emergency phone-emergency-icon' : 'phone-emergency';
+    const label = compact ? '' : '<span>Khẩn cấp</span>';
+    return `<button type="button" class="${cls}" data-phone-action="emergency" aria-label="Khẩn cấp" title="Khẩn cấp" ${emergencyCapture || emergencyModal ? 'disabled' : ''}>${icon('alert')}${label}</button>`;
   }
 
   function driverSwitcherBar() {
@@ -157,7 +159,7 @@
             <button type="button" class="phone-trip-notice-btn" data-phone-screen="trip">Xem chuyến ›</button>
           </div>`
         : '';
-    return `${routeMap(o)}${noticeHtml}<div class="phone-emergency-float">${emergency()}<p class="phone-feedback" role="status" id="phone-feedback">${esc(feedbackText)}</p></div>`;
+    return `${routeMap(o)}${noticeHtml}<div class="phone-emergency-float">${emergency(true)}<p class="phone-feedback" role="status" id="phone-feedback">${esc(feedbackText)}</p></div>`;
   }
 
   function tripScreen() {
@@ -555,36 +557,151 @@
     } catch { fail(); }
   }
 
+  function closeEmergencyCam() {
+    emergencyCapture?.abort();
+    emergencyCapture = null;
+    if (emergencyModal) {
+      emergencyModal.remove();
+      emergencyModal = null;
+    }
+    render(true);
+  }
+
   async function sendEmergency() {
-    if (emergencyCapture) return;
+    if (emergencyModal || emergencyCapture) return;
     const { drv, wf } = ctx();
     if (!drv || !wf) return;
-    const capture = new AbortController();
-    emergencyCapture = capture;
-    feedbackText = 'Đang mở camera để chụp ảnh khẩn cấp…';
-    render(true);
-    try {
-      const photo = await window.FleetTicketMedia.capturePhoto(capture.signal);
-      if (capture.signal.aborted || ctx().drv?.id !== drv.id) return;
-      const ticket = await wf.createTicket({ emergency: true, description: 'Ảnh từ nút Khẩn cấp của tài xế.', ...photo });
-      if (capture.signal.aborted || ctx().drv?.id !== drv.id) return;
-      if (!ticket) {
-        feedbackText = 'Chưa lưu được ảnh khẩn cấp. Hãy thử lại.';
+
+    const overlay = document.createElement('div');
+    overlay.className = 'phone-cam-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Chụp ảnh khẩn cấp');
+    overlay.innerHTML = `
+      <div class="phone-cam-head">
+        <button type="button" class="phone-cam-back" data-cam="back">← Quay lại</button>
+        <strong>Chụp ảnh khẩn cấp</strong>
+      </div>
+      <div class="phone-cam-stage">
+        <video class="phone-cam-video" autoplay playsinline muted></video>
+        <img class="phone-cam-preview" alt="Ảnh vừa chụp" hidden>
+        <div class="phone-cam-error" hidden></div>
+      </div>
+      <div class="phone-cam-actions">
+        <button type="button" class="phone-cam-shutter" data-cam="snap">Chụp ảnh</button>
+        <button type="button" class="phone-cam-retake" data-cam="retake" hidden>Chụp lại</button>
+        <button type="button" class="phone-cam-send" data-cam="send" hidden>Gửi khẩn cấp</button>
+        <label class="phone-cam-file" hidden>Chọn ảnh từ máy<input type="file" accept="image/*" capture="environment" class="sr-only" data-cam-file></label>
+      </div>`;
+    emergencyModal = overlay;
+    root.append(overlay);
+
+    const video = overlay.querySelector('.phone-cam-video');
+    const preview = overlay.querySelector('.phone-cam-preview');
+    const errBox = overlay.querySelector('.phone-cam-error');
+    const snapBtn = overlay.querySelector('[data-cam="snap"]');
+    const retakeBtn = overlay.querySelector('[data-cam="retake"]');
+    const sendBtn = overlay.querySelector('[data-cam="send"]');
+    const fileLbl = overlay.querySelector('.phone-cam-file');
+    let captured = null;
+    let sending = false;
+
+    const openLive = async () => {
+      captured = null;
+      preview.hidden = true;
+      errBox.hidden = true;
+      video.hidden = false;
+      snapBtn.hidden = false;
+      retakeBtn.hidden = true;
+      sendBtn.hidden = true;
+      fileLbl.hidden = true;
+      emergencyCapture?.abort();
+      const ctrl = new AbortController();
+      emergencyCapture = ctrl;
+      try {
+        await window.FleetTicketMedia.startCamera(video, ctrl.signal);
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        video.hidden = true;
+        snapBtn.hidden = true;
+        errBox.hidden = false;
+        errBox.textContent = err?.message || 'Không mở được camera. Bạn có thể chọn ảnh từ máy hoặc quay lại.';
+        fileLbl.hidden = false;
+      }
+    };
+
+    const showCaptured = (photo) => {
+      captured = photo;
+      emergencyCapture?.abort();
+      emergencyCapture = null;
+      video.hidden = true;
+      errBox.hidden = true;
+      fileLbl.hidden = true;
+      preview.src = photo.imageUrl;
+      preview.hidden = false;
+      snapBtn.hidden = true;
+      retakeBtn.hidden = false;
+      sendBtn.hidden = false;
+    };
+
+    overlay.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-cam]');
+      if (!btn || sending) return;
+      const act = btn.dataset.cam;
+      if (act === 'back') {
+        closeEmergencyCam();
         return;
       }
-      selectedTicketId = ticket.id;
-      ticketView = 'chat';
-      feedbackText = 'Đã gửi ảnh vào #' + ticket.code + ' trong bản thử.';
-      const url = new URL(location.href);
-      url.searchParams.delete('flow');
-      url.searchParams.set('phone_view', 'tickets');
-      history.pushState(null, '', url);
-    } catch {
-      if (!capture.signal.aborted) feedbackText = 'Chưa gửi cảnh báo. Kiểm tra quyền camera rồi thử lại.';
-    } finally {
-      if (emergencyCapture === capture) emergencyCapture = null;
-      render(true);
-    }
+      if (act === 'snap') {
+        const photo = window.FleetTicketMedia.snapVideo(video);
+        if (photo) showCaptured(photo);
+        return;
+      }
+      if (act === 'retake') {
+        openLive();
+        return;
+      }
+      if (act === 'send' && captured) {
+        sending = true;
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Đang gửi…';
+        try {
+          const ticket = await wf.createTicket({ emergency: true, description: 'Ảnh từ nút Khẩn cấp của tài xế.', ...captured });
+          closeEmergencyCam();
+          if (!ticket) {
+            feedbackText = 'Chưa lưu được ảnh khẩn cấp. Hãy thử lại.';
+            render(true);
+            return;
+          }
+          selectedTicketId = ticket.id;
+          ticketView = 'chat';
+          feedbackText = 'Đã gửi ảnh vào #' + ticket.code + ' trong bản thử.';
+          const url = new URL(location.href);
+          url.searchParams.delete('flow');
+          url.searchParams.set('phone_view', 'tickets');
+          history.pushState(null, '', url);
+          render(true);
+        } catch {
+          sending = false;
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Gửi khẩn cấp';
+        }
+      }
+    });
+
+    overlay.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const photo = await window.FleetTicketMedia.readPhoto(file);
+        showCaptured(photo);
+      } catch (err) {
+        errBox.hidden = false;
+        errBox.textContent = err?.message || 'Không đọc được ảnh.';
+      }
+    });
+
+    openLive();
   }
 
   root.addEventListener('input', (event) => {

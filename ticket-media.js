@@ -108,5 +108,32 @@
     }
   }
 
-  window.FleetTicketMedia = { readPhoto, capturePhoto, recordVoice };
+  async function startCamera(video, signal) {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera cần HTTPS hoặc localhost.');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    const stop = () => {
+      video.srcObject = null;
+      stopTracks(stream);
+    };
+    signal.addEventListener('abort', stop, { once: true });
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Camera chưa có hình.')), 5000);
+      const ready = () => { clearTimeout(timer); resolve(); };
+      video.addEventListener('loadeddata', ready, { once: true });
+      signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+      video.play().catch((error) => { clearTimeout(timer); reject(error); });
+    });
+    if (!video.videoWidth || !video.videoHeight) throw new Error('Camera chưa có hình.');
+    return stop;
+  }
+
+  function snapVideo(video) {
+    if (!video?.videoWidth || !video?.videoHeight) return null;
+    return { imageUrl: encodePhoto(video, video.videoWidth, video.videoHeight), imageName: 'anh-khan-cap.jpg' };
+  }
+
+  window.FleetTicketMedia = { readPhoto, capturePhoto, startCamera, snapVideo, recordVoice };
 })();

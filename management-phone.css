@@ -5,7 +5,9 @@ body.management-phone-active #main > :not(#management-phone),
 body.management-phone-active .sidebar { display: none !important; }
 body.management-phone-active .app { margin: 0; width: 100%; max-width: none; }
 body.management-phone-active #main { padding: 0; margin: 0; }
-#management-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
+#management-phone { position: fixed; inset: 0; height: var(--vvh, 100dvh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--canvas)); background-image: var(--v2-bg-grad, var(--canvas-image)); background-attachment: fixed; }
+html.kbd-open #management-phone .management-nav { display: none; }
+html.kbd-open #management-phone .management-content { bottom: 6px; }
 #management-phone * { box-sizing: border-box; min-width: 0; }
 #management-phone button, #management-phone select { font: inherit; min-height: 44px; touch-action: manipulation; }
 #management-phone .v2p-topbar { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; min-height: 54px; padding: 8px 10px 8px 12px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }

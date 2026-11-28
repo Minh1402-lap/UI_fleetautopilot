@@ -5,7 +5,9 @@ body.driver-phone-active #main > :not(#driver-phone),
 body.driver-phone-active .sidebar { display: none !important; }
 body.driver-phone-active .app { margin: 0; width: 100%; max-width: none; padding: 0; }
 body.driver-phone-active #main { padding: 0; margin: 0; }
-#driver-phone { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
+#driver-phone { position: fixed; inset: 0; height: var(--vvh, 100dvh); min-height: 0; overflow: hidden; color: var(--v2-dark-ink, var(--ink)); background-color: var(--v2-bg-solid, var(--raised)); background-image: var(--v2-bg-grad, none); background-attachment: fixed; }
+html.kbd-open #driver-phone .phone-nav { display: none; }
+html.kbd-open #driver-phone .phone-secondary { bottom: 8px; }
 #driver-phone * { box-sizing: border-box; min-width: 0; }
 #driver-phone button { font: inherit; cursor: pointer; touch-action: manipulation; min-height: 48px; }
 #driver-phone button:disabled { opacity: .45; cursor: not-allowed; }
@@ -68,8 +70,21 @@ body.driver-phone-active #main { padding: 0; margin: 0; }
 .phone-map-tools { position: absolute; z-index: 2; right: 14px; top: 31%; display: grid; gap: 8px; }
 .phone-map-tools button { width: 48px; border: 1px solid var(--rim); border-radius: 15px; background: var(--surface); color: var(--ink); display: grid; place-items: center; font-size: 25px !important; box-shadow: 0 7px 18px rgba(0,0,0,.08); }
 .phone-emergency-float { position: absolute; z-index: 3; left: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: calc(100% - 96px); }
-.phone-emergency { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #a84040; color: #a02e2e; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(16px); border-radius: 24px; min-width: 130px; padding-inline: 18px; font-weight: 600 !important; }
-:root[data-theme=dark] .phone-emergency { color: #ef9b9b; border-color: #c97878; }
+.phone-emergency { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #a84040; color: #a02e2e; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(16px); border-radius: 999px; min-height: 40px !important; padding: 0 12px; font-size: 12px !important; font-weight: 600 !important; width: fit-content; }
+.phone-emergency.phone-emergency-icon { width: 44px; height: 44px; min-height: 44px !important; padding: 0; border-radius: 999px; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
+.phone-emergency svg { width: 20px !important; height: 20px !important; fill: currentColor !important; stroke: none !important; }
+:root[data-theme=dark] .phone-emergency { color: #ef9b9b; border-color: #c97878; background: rgba(24, 30, 38, .86); }
+.phone-cam-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(9, 13, 18, .96); color: #eef2f5; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); gap: 10px; }
+.phone-cam-head { display: flex; align-items: center; gap: 10px; }
+.phone-cam-head strong { font-size: 15px; font-weight: 700; }
+.phone-cam-back { min-height: 36px !important; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .1); color: #eef2f5; font-size: 12px !important; font-weight: 600; }
+.phone-cam-stage { flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: #05070a; border: 1px solid rgba(255, 255, 255, .14); display: grid; place-items: center; position: relative; }
+.phone-cam-video, .phone-cam-preview { width: 100%; height: 100%; object-fit: cover; }
+.phone-cam-error { padding: 18px; text-align: center; font-size: 13px; color: #fca5a5; line-height: 1.5; }
+.phone-cam-actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.phone-cam-shutter, .phone-cam-send, .phone-cam-retake, .phone-cam-file { min-height: 44px !important; padding: 10px 18px; border-radius: 999px; font-size: 13px !important; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.phone-cam-shutter, .phone-cam-send { background: #dc2626; color: #fff; border: 1px solid #f87171; }
+.phone-cam-retake, .phone-cam-file { background: rgba(255, 255, 255, .12); color: #eef2f5; border: 1px solid rgba(255, 255, 255, .24); }
 .phone-trip-page { position: absolute; inset: 122px 0 70px; overflow-y: auto; padding: 4px 12px 28px; scrollbar-width: none; }
 .phone-trip-page::-webkit-scrollbar { display: none; }
 .phone-trip-card {
