@@ -53,7 +53,12 @@
   const ordinary = (r) => ['driver', 'dispatch'].includes(r);
 
   function save() {
-    try { localStorage.setItem(key, JSON.stringify(state)); return true; }
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      // Đồng bộ tức thì sang giao diện mobile (#management-phone) trong cùng tab.
+      window.dispatchEvent(new Event('fleet:governance-render'));
+      return true;
+    }
     catch { api.toast('Chưa lưu được thay đổi mẫu. Vui lòng thử lại.'); return false; }
   }
   function log(action, before, after, request = '', extra = {}) {
@@ -225,6 +230,31 @@
         const before = u.role;
         u.role = after;
         roles.save();
+        // Đồng bộ trạng thái đề xuất đổi vai trò đang chờ của tài khoản này (nếu có) hoặc ghi nhận lịch sử đổi.
+        let matched = false;
+        state.changes.forEach((c) => {
+          if (c.userId === u.id && ['pending', 'designated', 'approved'].includes(c.status)) {
+            c.status = 'done';
+            c.after = after;
+            c.result = 'System Admin đã đổi vai trò trực tiếp: ' + reason;
+            matched = true;
+          }
+        });
+        if (!matched) {
+          state.changes.unshift({
+            id: 'Q-' + String(state.changes.length + 1).padStart(2, '0'),
+            userId: u.id,
+            name: u.name,
+            before,
+            after,
+            reason,
+            requestedBy: actors.admin_system,
+            at: now(),
+            status: 'done',
+            result: 'System Admin đổi vai trò trực tiếp.'
+          });
+        }
+        save();
         log('Đổi vai trò (System Admin trực tiếp)', names[before], names[after] + ' · ' + reason, u.id);
         api.toast(`Đã đổi vai trò ${u.name}: ${names[before]} → ${names[after]}.`);
       }
