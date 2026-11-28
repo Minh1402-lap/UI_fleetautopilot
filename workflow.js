@@ -10,7 +10,7 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = (n) => `<svg aria-hidden="true"><use href="#${n}"/></svg>`, now = () => new Date().toISOString(), uid = (p) => p + '-' + crypto.randomUUID();
   const clock = (v) => v ? new Date(v).toLocaleString('vi-VN', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }) : '—';
-  const role = () => roles.role(), actor = () => role() === 'driver' ? 'Tài xế' : role() === 'admin_system' ? 'Phạm Huy Hoàng' : 'Lê Hoàng Nam';
+  const role = () => roles.role(), actor = () => role() === 'driver' ? 'Tài xế' : role() === 'admin_system' ? 'Phạm Huy Hoàng (System Admin)' : role() === 'admin' ? 'Trần Minh An (Admin)' : 'Lê Hoàng Nam (Điều phối)';
   const btn = (label, action, id = '', cls = 'secondary') => `<button type="button" class="${cls}" data-workflow-action="${action}" data-id="${esc(id)}">${label}</button>`;
   const badge = (label, type = 'pending') => `<span class="badge" data-status="${type}"><span class="status-dot" aria-hidden="true"></span>${esc(label)}</span>`;
   const panel = (title, html, ico = 'layers', extra = '') => `<section class="panel"><div class="panel-heading"><h2>${icon(ico)}${title}</h2>${extra}</div>${html}</section>`;
@@ -192,23 +192,41 @@
     return document.querySelector('#management-phone:not([hidden]) .management-page.is-current [data-phone-ticket-workspace]');
   }
 
+  // Kiểm tra vai trò hiện tại có quyền xem / tham gia ticket không (tách biệt ticket nội bộ admin_system với ticket vận hành).
+  function ticketVisibleToRole(t, r, driver) {
+    if (r === 'driver') return belongsToDriver(t, driver) && (!Array.isArray(t.participants) || t.participants.includes('driver'));
+    if (Array.isArray(t.participants)) return t.participants.includes(r);
+    return r === 'dispatch' || r === 'admin';
+  }
+  function canReplyTicket(t, r) {
+    if (!t || t.status !== 'open') return false;
+    if (Array.isArray(t.participants)) return t.participants.includes(r);
+    return r === 'dispatch' || r === 'driver';
+  }
+  function canCloseTicket(t, r) {
+    if (!t || t.status !== 'open') return false;
+    if (Array.isArray(t.participants)) return t.participants.includes(r);
+    return r === 'dispatch';
+  }
+
   function showTickets() {
     read();
     const mount = phoneTicketsMount();
     const view = mount || screen;
-    const driver = role() === 'driver' ? activeDriver() : null;
-    const list = state.tickets.filter((t) => (role() !== 'driver' || belongsToDriver(t, driver)) && (filter === 'all' || t.status === filter));
+    const r = role();
+    const driver = r === 'driver' ? activeDriver() : null;
+    const list = state.tickets.filter((t) => ticketVisibleToRole(t, r, driver) && (filter === 'all' || t.status === filter));
     list.sort((a, b) => Number(b.emergency && b.status === 'open') - Number(a.emergency && a.status === 'open'));
     const ticket = list.find((t) => t.id === ticketId) || (mount ? null : list[0]);
     if (shownTicketId !== (ticket?.id || '') || ticket?.status === 'closed') resetCompose();
     shownTicketId = ticket?.id || '';
     ticketId = shownTicketId;
-    const newBtn = role() === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : role() === 'dispatch' ? btn('+ Mở kênh', 'dispatch-new-ticket', '', 'primary') : '';
+    const newBtn = r === 'driver' ? btn('+ Mới', 'new-report', '', 'primary') : ['dispatch', 'admin', 'admin_system'].includes(r) ? btn('+ Mở kênh', 'dispatch-new-ticket', '', 'primary') : '';
     const leftTools = `<div class="ticket-panel-tools"><select id="ticket-filter" aria-label="Trạng thái ticket"><option value="open" ${filter === 'open' ? 'selected' : ''}>Đang mở</option><option value="closed" ${filter === 'closed' ? 'selected' : ''}>Đã đóng</option><option value="all" ${filter === 'all' ? 'selected' : ''}>Tất cả</option></select>${newBtn}</div>`;
     const isPhoneThread = Boolean(mount && ticket);
     const rightTools = isPhoneThread
       ? `<div class="ticket-panel-tools">${btn('Quay lại', 'leave-tickets')}</div>`
-      : `<div class="ticket-panel-tools">${ticket && ticket.status === 'open' && role() === 'dispatch' ? `${btn('Đóng ticket', 'ticket-close', ticket.id)}${ticket.order ? btn(`Xử lý ${ticket.order}`, 'trip-exception', ticket.order) : ''}` : ''}${btn('Quay lại', 'leave-tickets')}</div>`;
+      : `<div class="ticket-panel-tools">${canCloseTicket(ticket, r) ? `${btn('Đóng ticket', 'ticket-close', ticket.id)}${ticket.order && r === 'dispatch' ? btn(`Xử lý ${ticket.order}`, 'trip-exception', ticket.order) : ''}` : ''}${btn('Quay lại', 'leave-tickets')}</div>`;
     const back = isPhoneThread ? btn('← Kênh', 'ticket-select') : '';
     const scroll = view.querySelector('.ticket-messages');
     const wasAtEnd = !scroll || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 30;
@@ -241,9 +259,10 @@
   }
 
   function thread(t, isPhoneThread = false) {
+    const r = role();
     const phoneActions =
-      isPhoneThread && t.status === 'open' && role() === 'dispatch'
-        ? `<div class="phone-ticket-actions">${btn('Đóng ticket', 'ticket-close', t.id)}${t.order ? btn(`Xử lý ${t.order}`, 'trip-exception', t.order) : ''}</div>`
+      isPhoneThread && canCloseTicket(t, r)
+        ? `<div class="phone-ticket-actions">${btn('Đóng ticket', 'ticket-close', t.id)}${t.order && r === 'dispatch' ? btn(`Xử lý ${t.order}`, 'trip-exception', t.order) : ''}</div>`
         : '';
     const metaBadges = isPhoneThread
       ? `<div class="phone-ticket-subbar">
@@ -260,8 +279,8 @@
       `<div class="ticket-messages" role="log" aria-label="Lịch sử trao đổi">${t.messages.map((m) => `<article class="ticket-message ${m.role === role() ? 'own' : ''}"><strong>${esc(m.by)}</strong><time>${clock(m.at)}</time>${m.text ? `<p>${formatMessageText(m.text)}</p>` : ''}${renderMessageMedia(m)}</article>`).join('')}</div>` +
       (t.status === 'closed'
         ? `<div class="workflow-note">${badge('Hồ sơ chỉ đọc', 'completed')}${detail([['Kết quả xử lý', t.resolution], ['Người đóng', t.closedBy], ['Thời gian đóng', clock(t.closedAt)]])}<p>Giữ nguyên hội thoại. Đóng ticket không thay đổi trạng thái chuyến hoặc xe.</p></div>`
-        : role() === 'admin'
-        ? '<p class="workflow-note">Admin chỉ đọc toàn bộ hồ sơ và hội thoại. Chỉ Tài xế/Điều phối trao đổi; Điều phối ghi kết quả và đóng ticket.</p>'
+        : !canReplyTicket(t, role())
+        ? '<p class="workflow-note">Admin chỉ đọc hồ sơ Tài xế ↔ Điều phối. Để trao đổi với Điều phối hoặc System Admin, dùng nút + Mở kênh.</p>'
         : `<form id="ticket-message-form" class="ticket-compose">
             <label for="ticket-message" class="sr-only">Nội dung trao đổi</label>
             ${composeImageUrl || composeVoiceDuration ? `<div class="ticket-compose-preview">
@@ -693,7 +712,8 @@
   }
 
   function sendMessage(tId, payload) {
-    if (!['dispatch', 'driver'].includes(role())) return false;
+    const r = role();
+    if (!['dispatch', 'driver', 'admin', 'admin_system'].includes(r)) return false;
     const isObj = payload && typeof payload === 'object';
     const clean = String(isObj ? payload.text || '' : payload || '').trim();
     const imageUrl = isObj ? safeMediaUrl(payload.imageUrl, 'data:image/') : '';
@@ -704,8 +724,8 @@
     read();
     const t = state.tickets.find((x) => x.id === tId);
     if (!t || t.status !== 'open') { api.toast('Ticket đã đóng. Chỉ có thể đọc hồ sơ.'); return false; }
-    const driver = role() === 'driver' ? activeDriver() : null;
-    if (role() === 'driver' && !belongsToDriver(t, driver)) return false;
+    const driver = r === 'driver' ? activeDriver() : null;
+    if (!ticketVisibleToRole(t, r, driver) || !canReplyTicket(t, r)) return false;
     const next = structuredClone(state);
     next.tickets.find((x) => x.id === tId).messages.push({
       id: uid('M'),
@@ -734,7 +754,7 @@
   }
 
   async function toggleVoiceRecord() {
-    if (!['dispatch', 'driver'].includes(role()) || !document.querySelector('#ticket-message-form')) return;
+    if (!['dispatch', 'driver', 'admin', 'admin_system'].includes(role()) || !document.querySelector('#ticket-message-form')) return;
     if (stopVoice) { stopVoice(); stopVoice = null; showTickets(); return; }
     if (voiceSession) return;
     composeAudioUrl = composeVoiceDuration = '';
@@ -758,12 +778,12 @@
   }
 
   function closeTicket(tId, resolution) {
-    if (role() !== 'dispatch') return false;
-    const clean = String(resolution || '').trim();
-    if (!clean) return false;
+    const r = role();
     read();
     const t = state.tickets.find((x) => x.id === tId);
-    if (!t || t.status !== 'open') return false;
+    if (!canCloseTicket(t, r)) return false;
+    const clean = String(resolution || '').trim();
+    if (!clean) return false;
     const next = structuredClone(state);
     Object.assign(next.tickets.find((x) => x.id === tId), { status: 'closed', resolution: clean, closedBy: actor(), closedAt: now() });
     if (persist(next)) { api.render(); window.dispatchEvent(new Event('fleet:workflow-sync')); return true; }
@@ -886,50 +906,84 @@
       const v = api.snapshot().vehicles.find((x) => x.plate === id);
       if (v) modal('Xác nhận xe sẵn sàng', `<form class="role-form"><label class="workflow-check"><input type="checkbox" name="ready" required>Đã kiểm tra xe ${esc(id)} sẵn sàng nhận chuyến mới</label><button class="primary">Xác nhận sẵn sàng</button></form>`, () => { v.availability = 'ready'; api.commit('Xác nhận xe sẵn sàng', id); });
     }
-    if (action === 'dispatch-new-ticket' && role() === 'dispatch') {
+    if (action === 'dispatch-new-ticket' && ['dispatch', 'admin', 'admin_system'].includes(role())) {
+      const r = role();
       const s = api.snapshot();
-      const driverOptions = (s.drivers || []).map((d) => {
-        const v = (s.vehicles || []).find((x) => x.driverId === d.id);
-        return `<option value="${esc(d.id)}">${esc(d.name)}${v ? ` (${esc(v.plate)})` : ''}</option>`;
-      }).join('');
-      if (!driverOptions) { api.toast('Chưa có tài xế nào trong danh sách.'); return; }
-      modal('Mở kênh ticket với tài xế',
-        `<form class="role-form"><label>Tài xế<select name="driverId">${driverOptions}</select></label><label>Chủ đề<select name="kind"><option value="Điều phối trao đổi">Điều phối trao đổi</option><option value="Chuyến hàng">Chuyến hàng</option><option value="Xe">Xe</option><option value="Đường">Đường</option></select></label><label>Nội dung<textarea name="description" rows="3" required maxlength="500" placeholder="Nhập thông báo hoặc yêu cầu trao đổi với tài xế"></textarea></label><button class="primary">Mở kênh & gửi</button></form>`,
+      const targetOptions = [];
+      if (r === 'dispatch') {
+        (s.drivers || []).forEach((d) => {
+          const v = (s.vehicles || []).find((x) => x.driverId === d.id);
+          targetOptions.push(`<option value="driver:${esc(d.id)}">Tài xế · ${esc(d.name)}${v ? ` (${esc(v.plate)})` : ''}</option>`);
+        });
+        targetOptions.push('<option value="role:admin_system">System Admin · Quản trị hệ thống</option>');
+        targetOptions.push('<option value="role:admin">Admin · Quản lý vận hành</option>');
+      } else if (r === 'admin') {
+        targetOptions.push('<option value="role:admin_system">System Admin · Quản trị hệ thống</option>');
+        targetOptions.push('<option value="role:dispatch">Điều phối · Vận hành</option>');
+      } else if (r === 'admin_system') {
+        targetOptions.push('<option value="role:admin">Admin · Quản lý vận hành</option>');
+        targetOptions.push('<option value="role:dispatch">Điều phối · Vận hành</option>');
+      }
+      if (!targetOptions.length) { api.toast('Chưa có đối tượng phù hợp để mở kênh.'); return; }
+      const roleLabels = { dispatch: 'Điều phối', admin: 'Admin', admin_system: 'System Admin' };
+      modal('Mở kênh ticket mới',
+        `<form class="role-form"><label>Người nhận<select name="target">${targetOptions.join('')}</select></label><label>Chủ đề<select name="kind"><option value="Trao đổi nội bộ">Trao đổi nội bộ</option><option value="Hỗ trợ kỹ thuật">Hỗ trợ kỹ thuật</option><option value="Chuyến hàng">Chuyến hàng</option><option value="Xe">Xe</option><option value="Đường">Đường</option></select></label><label>Nội dung<textarea name="description" rows="3" required maxlength="500" placeholder="Nhập thông báo hoặc yêu cầu trao đổi"></textarea></label><button class="primary">Mở kênh & gửi</button></form>`,
         (f) => {
-          const driverId = String(f.get('driverId') || ''), kind = String(f.get('kind') || 'Điều phối trao đổi'), clean = String(f.get('description') || '').trim();
-          const drv = (s.drivers || []).find((d) => d.id === driverId);
-          if (!drv || !clean || clean.length > 500) return false;
-          const veh = (s.vehicles || []).find((v) => v.driverId === drv.id);
-          const order = (s.orders || []).find((o) => ['assigned', 'running'].includes(o.status) && (o.driverId === drv.id || o.plate === veh?.plate));
+          const rawTarget = String(f.get('target') || ''), kind = String(f.get('kind') || 'Trao đổi nội bộ'), clean = String(f.get('description') || '').trim();
+          if (!rawTarget || !clean || clean.length > 500) return false;
           read();
           const next = structuredClone(state);
-          const msg = { id: uid('M'), by: 'Điều phối viên', role: 'dispatch', text: clean, at: now() };
-          let ticket = next.tickets.find((t) => t.status === 'open' && belongsToDriver(t, drv));
-          if (ticket) {
-            ticket.messages.push(msg);
+          const msg = { id: uid('M'), by: actor(), role: r, text: clean, at: now() };
+          let ticket = null;
+          let toastTarget = '';
+          if (rawTarget.startsWith('driver:')) {
+            const driverId = rawTarget.slice(7);
+            const drv = (s.drivers || []).find((d) => d.id === driverId);
+            if (!drv) return false;
+            const veh = (s.vehicles || []).find((v) => v.driverId === drv.id);
+            const order = (s.orders || []).find((o) => ['assigned', 'running'].includes(o.status) && (o.driverId === drv.id || o.plate === veh?.plate));
+            ticket = next.tickets.find((t) => t.status === 'open' && !Array.isArray(t.participants) && belongsToDriver(t, drv));
+            if (ticket) {
+              ticket.messages.push(msg);
+            } else {
+              const lastCode = Math.max(0, ...next.tickets.map((item) => Number(String(item.code).split('-').at(-1)) || 0));
+              ticket = {
+                id: uid('T'), code: 'TK-' + String(lastCode + 1).padStart(4, '0'),
+                kind, emergency: false, description: clean, order: order?.id || '',
+                plate: veh?.plate || '', driver: drv.name, driverId: drv.id,
+                status: 'open', at: msg.at, messages: [msg],
+              };
+              next.tickets.unshift(ticket);
+            }
+            toastTarget = drv.name;
+          } else if (rawTarget.startsWith('role:')) {
+            const targetRole = rawTarget.slice(5);
+            if (!roleLabels[targetRole] || targetRole === r) return false;
+            const pair = [r, targetRole].sort();
+            ticket = next.tickets.find((t) => t.status === 'open' && Array.isArray(t.participants) && t.participants.length === 2 && [...t.participants].sort().every((x, i) => x === pair[i]));
+            if (ticket) {
+              ticket.messages.push(msg);
+            } else {
+              const lastCode = Math.max(0, ...next.tickets.map((item) => Number(String(item.code).split('-').at(-1)) || 0));
+              ticket = {
+                id: uid('T'), code: 'TK-' + String(lastCode + 1).padStart(4, '0'),
+                kind, emergency: false, description: clean, order: '',
+                plate: `${roleLabels[r]} ↔ ${roleLabels[targetRole]}`,
+                driver: `${roleLabels[r]} ↔ ${roleLabels[targetRole]}`,
+                driverId: '', participants: pair,
+                status: 'open', at: msg.at, messages: [msg],
+              };
+              next.tickets.unshift(ticket);
+            }
+            toastTarget = roleLabels[targetRole];
           } else {
-            const lastCode = Math.max(0, ...next.tickets.map((item) => Number(String(item.code).split('-').at(-1)) || 0));
-            ticket = {
-              id: uid('T'),
-              code: 'TK-' + String(lastCode + 1).padStart(4, '0'),
-              kind,
-              emergency: false,
-              description: clean,
-              order: order?.id || '',
-              plate: veh?.plate || '',
-              driver: drv.name,
-              driverId: drv.id,
-              status: 'open',
-              at: msg.at,
-              messages: [msg],
-            };
-            next.tickets.unshift(ticket);
+            return false;
           }
           if (!persist(next)) return false;
           filter = 'open';
           ticketId = ticket.id;
           gotoTickets(ticket.id);
-          api.toast(`Đã gửi ticket #${ticket.code} tới ${drv.name}.`);
+          api.toast(`Đã gửi ticket #${ticket.code} tới ${toastTarget}.`);
         }
       );
     }
@@ -1017,10 +1071,11 @@
   window.addEventListener('fleet:reset', () => { persist(seedTickets()); ticketId = ''; composeDraft = ''; sync(); });
 
   function visibleTickets() {
-    if (role() === 'driver') return driverTickets();
-    if (!['dispatch', 'admin'].includes(role())) return [];
+    const r = role();
+    if (r === 'driver') return driverTickets();
+    if (!['dispatch', 'admin', 'admin_system'].includes(r)) return [];
     read();
-    return structuredClone(state.tickets);
+    return structuredClone(state.tickets.filter((t) => ticketVisibleToRole(t, r, null)));
   }
 
   if (window.visualViewport) {

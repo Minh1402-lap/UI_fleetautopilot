@@ -422,12 +422,13 @@
   }
 
   function systemMore() {
-    return glassCard('Chức năng hệ thống', `<div class="management-rows">${actionRow('recovery', 'order', 'Khôi phục truy cập')}${actionRow('connections', 'gear', 'Kết nối dịch vụ')}${actionRow('data', 'layers', 'Quản lý dữ liệu')}${actionRow('controls', 'chart', 'Điều khiển hệ thống')}${actionRow('backups', 'copy', 'Sao lưu')}${actionRow('logs', 'activity', 'Nhật ký hệ thống')}</div>`, 'gear');
+    return glassCard('Chức năng hệ thống', `<div class="management-rows">${actionRow('tickets', 'message', 'Kênh ticket')}${actionRow('recovery', 'order', 'Khôi phục truy cập')}${actionRow('connections', 'gear', 'Kết nối dịch vụ')}${actionRow('data', 'layers', 'Quản lý dữ liệu')}${actionRow('controls', 'chart', 'Điều khiển hệ thống')}${actionRow('backups', 'copy', 'Sao lưu')}${actionRow('logs', 'activity', 'Nhật ký hệ thống')}</div>`, 'gear');
   }
 
   function systemScreen(screen) {
     if (screen === 'overview') return systemOverview();
     if (screen === 'more') return systemMore();
+    if (screen === 'tickets') return ticketWorkspace();
     const rSnap = window.FleetRoles?.snapshot?.() || { users: [], system: [] };
     const gov = readGov();
     const roleNames = { dispatch: 'Điều phối', admin: 'Quản lý vận hành', admin_system: 'Quản trị hệ thống', driver: 'Tài xế' };
@@ -521,7 +522,7 @@
       ? ['fleet', 'gps', 'reports', 'tickets', 'evidence', 'help-recovery']
       : role === 'admin'
         ? ['gps', 'reports', 'tickets', 'maintenance', 'role-review']
-        : ['recovery', 'connections', 'data', 'controls', 'backups', 'logs'];
+        : ['tickets', 'recovery', 'connections', 'data', 'controls', 'backups', 'logs'];
     if (moreScreens.includes(screen)) return 'more';
     if (role === 'dispatch' && screen === 'new-order') return 'orders';
     return screen;
