@@ -83,9 +83,12 @@
     return requested || 'overview';
   }
 
-  function glassCard(title, content, iconName = 'layers', className = '') {
+  function glassCard(title, content, iconName = 'layers', className = '', headAction = '') {
+    const heading = headAction
+      ? `<div class="management-card-head"><h2>${icon(iconName)}${title}</h2>${headAction}</div>`
+      : `<h2>${icon(iconName)}${title}</h2>`;
     return `<section class="management-card management-glass ${className}">
-      <h2>${icon(iconName)}${title}</h2>${content}
+      ${heading}${content}
     </section>`;
   }
 
@@ -224,7 +227,7 @@
   }
 
   // Dùng chung thanh tìm kiếm + lọc trạng thái đơn cho cả Điều phối (Đơn hàng) và Admin (Tra cứu đơn).
-  function filteredOrdersView(titlePrefix, extraTopHtml = '', dispatch = false) {
+  function filteredOrdersView(titlePrefix, headAction = '', dispatch = false) {
     const all = snapshot().orders;
     const q = orderQuery.trim().toLocaleLowerCase('vi');
     const filtered = all.filter(o => {
@@ -242,11 +245,11 @@
         <option value="completed" ${orderStatusFilter === 'completed' ? 'selected' : ''}>Hoàn thành</option>
       </select>
     </div>`;
-    return glassCard(`${titlePrefix} (${filtered.length})`, extraTopHtml + toolbar + orderRows(filtered, dispatch), 'order');
+    return glassCard(`${titlePrefix} (${filtered.length})`, toolbar + orderRows(filtered, dispatch), 'order', '', headAction);
   }
 
   function dispatchOrders() {
-    return filteredOrdersView('Đơn hàng mẫu', '<button type="button" class="primary" data-action="new-order" style="margin-bottom:10px;">Tiếp nhận đơn</button>', true);
+    return filteredOrdersView('Đơn hàng', '<button type="button" class="primary" data-action="new-order">Tiếp nhận đơn</button>', true);
   }
 
   function orderRows(orders, dispatch = false) {

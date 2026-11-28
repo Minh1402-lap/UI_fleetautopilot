@@ -96,6 +96,9 @@ body.management-phone-active .management-topbar { position: absolute; z-index: 5
   background: var(--v2-dark-bg, transparent); border: 1px solid var(--v2-dark-border, var(--rim)); color: var(--ink);
 }
 .management-card h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--v2-dark-ink, var(--ink)); }
+.management-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.management-card-head h2 { margin: 0; }
+.management-card-head .primary { min-height: 34px; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; }
 :root[data-theme=moss] .management-card h2, :root[data-theme=moss] .management-card h2 svg { color: var(--action); }
 .management-metrics, .management-system-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .management-metrics > div, .management-system-metrics > div { min-height: 77px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--nested); text-align: center; }
