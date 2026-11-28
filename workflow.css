@@ -64,22 +64,30 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
   }
 }
 @media (max-width: 759px) {
-  .management-page[data-management-page="tickets"] { padding-bottom: 6px; overflow: hidden; }
-  [data-phone-ticket-workspace] { height: 100%; }
-  [data-phone-ticket-workspace] > .page-heading { display: none; }
+  .management-page[data-management-page="tickets"] { display: flex; flex-direction: column; padding-bottom: 6px; overflow: hidden; }
+  [data-phone-ticket-workspace] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  [data-phone-ticket-workspace] > .page-heading { display: none !important; }
   [data-phone-ticket-workspace] .ticket-workspace {
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     margin: 0;
     grid-template-rows: minmax(0, 1fr);
   }
   [data-phone-ticket-workspace] .ticket-workspace > .panel {
     height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     padding: 10px 11px;
     overflow: hidden;
   }
   [data-phone-ticket-workspace] .ticket-thread-open > .panel:first-child,
   [data-phone-ticket-workspace] .ticket-workspace:not(.ticket-thread-open) > .panel:last-child { display: none; }
   #management-phone [data-phone-ticket-workspace] .ticket-channels-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -184,6 +192,8 @@ body[data-role=driver] .incident-kinds input[type=radio]{width:18px;height:18px;
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     margin: 6px 0;
     gap: 8px;
   }
