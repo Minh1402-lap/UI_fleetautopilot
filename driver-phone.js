@@ -122,14 +122,14 @@
       ? `<button type="button" class="phone-accept phone-full-btn" data-phone-screen="pickup">Xác nhận lấy hàng & Chụp ảnh</button>`
       : ['picked_up', 'needs_more'].includes(stage)
       ? `<button type="button" class="phone-accept phone-full-btn" data-phone-screen="delivery">Chụp ảnh giao hàng</button>`
-      : `<div class="phone-status-row"><span class="badge" data-status="completed">Chờ Điều phối duyệt hoàn thành</span></div>`;
+      : `<div class="phone-status-row"><span class="badge" data-status="pending">Chờ Điều phối duyệt hoàn thành</span></div>`;
 
     const badgeStatus = isAssigned
       ? 'pending'
       : stage === 'needs_more'
       ? 'cancelled'
       : stage === 'delivered'
-      ? 'completed'
+      ? 'pending'
       : 'running';
 
     return `<section class="phone-trip-card phone-glass" aria-label="Phân công chuyến">
