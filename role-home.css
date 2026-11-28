@@ -1,5 +1,7 @@
 /* Màn chọn vai trò thay cho việc tự mở Điều phối khi URL chưa có role. */
-body.role-home-active { min-height: 100svh; min-height: 100dvh; overflow: auto; }
+/* Cho phép cuộn dọc tự nhiên trên iOS Safari khi ở màn chọn vai trò */
+html:has(body.role-home-active) { height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+body.role-home-active { height: auto !important; min-height: 100svh; min-height: 100dvh; overflow: visible !important; }
 body.role-home-active > :not(.ambient-backdrop, .glass-canvas, .symbols, #role-home) { display: none !important; }
 #role-home { position: relative; z-index: 3; min-height: 100svh; min-height: 100dvh; display: grid; place-items: center; padding: 32px; color: var(--ink); }
 .role-home-shell { width: min(900px, 100%); }
