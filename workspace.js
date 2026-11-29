@@ -49,7 +49,7 @@
     return {
       version: 3,
       selectedOrder: 'ĐH-1045',
-      selectedVehicle: '51C-732.18',
+      selectedVehicle: '',
       settings: { company: 'Fleet Autopilot', dispatcher: 'Lê Hoàng Nam', toasts: true, motion: true },
       drivers: [
         { id: 'TX-1', name: 'Tài xế An (mẫu)', phone: '0901-xxx-001', status: 'active' },
@@ -160,6 +160,20 @@
     if (!o) return [];
     // Lọc điều kiện cứng: xe sẵn sàng, tài xế đang làm việc, loại xe phù hợp loại hàng (không tự khóa công thức công bằng)
     return state.vehicles.filter((v) => vehicleStatus(v) === 'ready' && driver(v.driverId)?.status === 'active' && cargoMatchesVehicle(o.material, v.type));
+  }
+  // Gắn xe với đúng đơn để lựa chọn không chuyển sang đơn khác.
+  function selectedAssignmentPlate(o) {
+    return o?.status === 'pending' && state.selectedVehicleOrder === o.id &&
+      candidates(o).some((v) => v.plate === state.selectedVehicle) ? state.selectedVehicle : '';
+  }
+  function selectAssignmentVehicle(orderId, plate) {
+    const o = order(orderId);
+    if (document.body.dataset.role !== 'dispatch' || o?.status !== 'pending' || !candidates(o).some((v) => v.plate === plate)) return;
+    state.selectedOrder = orderId;
+    state.selectedVehicleOrder = orderId;
+    state.selectedVehicle = plate;
+    save();
+    renderDispatch();
   }
   function alerts() {
     const vehicleAlerts = state.vehicles.flatMap((v) => [
@@ -422,20 +436,18 @@
       return;
     }
     state.selectedOrder = o.id;
-    const options = candidates(o), available = options.some((v) => v.plate === state.selectedVehicle);
-    if (o.status === 'pending' && !available) state.selectedVehicle = options[0]?.plate || '';
+    const options = candidates(o), plate = selectedAssignmentPlate(o);
     const picker = $('#dispatch-order');
     picker.innerHTML = state.orders.filter((x) => x.status !== 'cancelled').map((x) => `<option value="${esc(x.id)}" ${o.id === x.id ? 'selected' : ''}>${esc(x.id)} · ${esc(x.customerGroup || '')} · ${esc(x.material)} (${esc(qtyText(x))}) · ${labels[x.status]}</option>`).join('');
     $('.order-card h3').innerHTML = `${esc(o.id)} <span>·</span> ${esc(o.material)} <span>(${esc(qtyText(o))})</span>`;
     $('.order-card p').innerHTML = `${icon('pin')}${esc(o.from)}<span class="route-arrow">→</span>${icon('pin')}${esc(o.to)} · ${esc(o.customerGroup || '')}${o.distanceKm ? ` · ${o.distanceKm} km` : ''}${o.slot ? ` · Hẹn ${esc(o.slot)}` : ''}`;
     $('.vehicles').innerHTML = o.status === 'pending'
-      ? (options.slice(0, 3).map((v, i) => `<button class="vehicle ${v.plate === state.selectedVehicle ? 'selected' : ''}" aria-pressed="${v.plate === state.selectedVehicle}" data-vehicle="${esc(v.plate)}"><span class="rank">${i + 1}</span>${icon('truck')}<strong>${esc(v.plate)}</strong><span class="eta">${esc(v.type)} · ${esc(v.capacityText)}</span></button>`).join('') || `<p class="subtle">Không có xe phù hợp loại hàng (${esc(o.material)}). Đơn giữ trạng thái chờ — cảnh báo hạn giao: ${date(o.day)} ${esc(o.slot || '')}.</p>`)
+      ? (options.map((v) => `<button class="vehicle ${v.plate === plate ? 'selected' : ''}" aria-pressed="${v.plate === plate}" data-vehicle="${esc(v.plate)}">${icon('truck')}<strong>${esc(v.plate)}</strong><span class="eta">${esc(v.type)} · ${esc(v.capacityText)}</span></button>`).join('') || `<p class="subtle">Không có xe phù hợp loại hàng (${esc(o.material)}). Đơn giữ trạng thái chờ — cảnh báo hạn giao: ${date(o.day)} ${esc(o.slot || '')}.</p>`)
       : `<div class="assigned-summary">${icon('truck')}<strong>${esc(o.plate || 'Chưa có xe')}</strong>${badge(o.status)}</div>`;
-    $('#assign').disabled = o.status === 'pending' && !options.length;
+    $('#assign').disabled = o.status === 'pending' && !plate;
     $('#assign').innerHTML = o.status === 'pending' ? 'Duyệt phân công <span>→</span>' : 'Xem hồ sơ chuyến <span>→</span>';
-    $('#suggest').disabled = o.status !== 'pending' || !options.length;
     $('#dispatch-note').textContent = o.status === 'pending'
-      ? (state.selectedVehicle ? `Đang chọn xe ${state.selectedVehicle} · Công bằng việc tháng trước, tuyến sau (công thức chờ chốt) · Điều phối duyệt.` : 'Chưa có xe phù hợp loại hàng trong dữ liệu mẫu.')
+      ? (plate ? `Đang chọn xe ${plate}` : options.length ? 'Chọn một xe để duyệt phân công.' : 'Chưa có xe phù hợp loại hàng trong dữ liệu mẫu.')
       : `Đơn ${o.id} · ${labels[o.status]}. Không tự hết hạn khi tài xế chưa phản hồi.`;
 
     const c = counts(), summary = { 'Đơn chờ': c.pending, 'Chuyến đang chạy': c.running + c.assigned, 'Xe sẵn sàng': c.ready, 'Cần xử lý': alerts().length };
@@ -453,10 +465,10 @@
     if (!mapLayer) { $('.gps .map-art').insertAdjacentHTML('beforeend', '<g class="dispatch-map-vehicles"></g>'); mapLayer = $('.gps .map-art .dispatch-map-vehicles'); }
     const mapVehicles = o.status === 'pending' ? options : state.vehicles.filter((v) => v.plate === o.plate);
     mapLayer.innerHTML = mapVehicles.map((v) => {
-      const chosen = o.status === 'pending' ? v.plate === state.selectedVehicle : true;
+      const chosen = o.status === 'pending' ? v.plate === plate : true;
       return `<g class="fleet-marker dispatch-vehicle-marker ${chosen ? 'chosen' : ''}" role="button" tabindex="0" data-vehicle="${esc(v.plate)}" aria-label="Chọn xe ${esc(v.plate)} (${esc(v.type)})" transform="translate(${v.x},${v.y})"><title>${esc(v.plate)} · ${esc(v.type)} · ${esc(v.capacityText)}</title><circle r="${chosen ? 9 : 6}"/><rect x="-46" y="13" width="92" height="20" rx="4"/><text text-anchor="middle" y="26">${esc(v.plate)}</text></g>`;
     }).join('');
-    const activeVehicle = vehicle(o.status === 'pending' ? state.selectedVehicle : o.plate), activeDriver = activeVehicle ? driver(activeVehicle.driverId) : null;
+    const activeVehicle = vehicle(o.status === 'pending' ? plate : o.plate), activeDriver = activeVehicle ? driver(activeVehicle.driverId) : null;
     let mapSummary = $('#dispatch-map-summary');
     if (!mapSummary) { $('#dispatch-view .panel.gps').insertAdjacentHTML('beforeend', '<div id="dispatch-map-summary" class="dispatch-map-summary"></div>'); mapSummary = $('#dispatch-map-summary'); }
     mapSummary.innerHTML = activeVehicle
@@ -580,7 +592,7 @@
         <div><dt>Nhóm khách ưu tiên</dt><dd>${esc(o.customerGroup || '—')}</dd></div>
         <div><dt>Khách hàng / Vựa / Thầu</dt><dd>${esc(o.customer || 'Khách lẻ (tùy chọn)')}</dd></div>
         <div><dt>Vật liệu & khối lượng</dt><dd>${esc(o.material)} · ${esc(qtyText(o))}</dd></div>
-        <div><dt>Khoảng cách giao</dt><dd>${o.distanceKm ? `${o.distanceKm} km (≤100 km)` : 'Chưa nhập'}</dd></div>
+        <div><dt>Khoảng cách giao</dt><dd>${Number.isFinite(o.distanceKm) ? `${formatNum(o.distanceKm)} km (dữ liệu mẫu)` : 'Chưa tính'}</dd></div>
         <div><dt>Điểm lấy → Điểm giao</dt><dd>${esc(o.from)} → ${esc(o.to)}</dd></div>
         <div><dt>Hạn giao mẫu</dt><dd>${date(o.day)} · ${esc(o.slot || 'Chưa đặt giờ')} ${o.deadlineNote ? `(${esc(o.deadlineNote)})` : ''}</dd></div>
         <div><dt>Xe phụ trách</dt><dd>${esc(o.plate || 'Chưa phân xe')}${o.supportPlate ? ` · Xe hỗ trợ: ${esc(o.supportPlate)}` : ''}</dd></div>
@@ -614,7 +626,7 @@
     ));
   }
 
-  function confirmAssignment(orderId = selectedOrder()?.id, plate = state.selectedVehicle) {
+  function confirmAssignment(orderId = selectedOrder()?.id, plate = selectedAssignmentPlate(order(orderId))) {
     if (document.body.dataset.role !== 'dispatch') return;
     const o = order(orderId), v = vehicle(plate);
     if (!o) { toast('Chưa có đơn hàng để phân xe.'); return; }
@@ -634,6 +646,10 @@
       latest.status = 'assigned';
       latest.workflowStage = 'awaiting';
       latest.plate = plate;
+      if (state.selectedVehicleOrder === orderId) {
+        state.selectedVehicleOrder = '';
+        state.selectedVehicle = '';
+      }
       commit('Đã duyệt phân công ' + plate + ' cho ' + latest.id, `${qtyText(latest)} · ${latest.from} → ${latest.to}`);
       toast('Đã lưu phân công mẫu (Chờ tài xế xác nhận).');
     });
@@ -665,7 +681,7 @@
         `<label class="field"><span>Đơn vị chuẩn</span><select name="unit">${units.map((u) => `<option value="${esc(u)}" ${(o?.unit || 'm³') === u ? 'selected' : ''}>${esc(u)} (${u === 'viên' ? 'Gạch' : u === 'kg' ? 'Cát/đá nhà máy' : 'Cát/đá thường'})</option>`).join('')}</select></label>` +
         field('Điểm lấy hàng', 'from', o?.from || '', 'text', 'required maxlength="150" placeholder="VD: Mỏ Long Phước"') +
         field('Điểm giao / nhận hàng', 'to', o?.to || '', 'text', 'required maxlength="150" placeholder="VD: Công trình Bình An"') +
-        `<p class="subtle full-field" style="margin:0">${o?.distanceKm ? `Khoảng cách tuyến hiện tại: ${o.distanceKm} km (tự tính từ Google Maps).` : 'Khoảng cách (km, ≤100 km) tự tính sau khi Google Maps vẽ đường từ Điểm lấy → Điểm giao.'}</p>` +
+        `<p class="subtle full-field" id="order-distance-status" role="status" style="margin:0"></p>` +
         field('Ngày giao dự kiến', 'day', o?.day || sampleDay, 'date', 'required') +
         field('Giờ hẹn giao', 'slot', o?.slot || '', 'time') +
         `<label class="field full-field"><span>Hạn giao / ghi chú Sale</span><textarea name="note" rows="2" maxlength="500" placeholder="VD: Giao trong 2 ngày, tối đa 5 ngày...">${esc(o?.note || '')}</textarea></label>`,
@@ -679,13 +695,14 @@
           formError('Xi măng nằm ngoài phạm vi vật liệu hiện tại (gạch, cát, đá, đất).');
           return false;
         }
-        const dist = o?.distanceKm ?? null;
         for (const k of ['material', 'from', 'to']) {
           if (!values[k].trim()) { formError('Vui lòng nhập đầy đủ vật liệu, điểm lấy và điểm giao.'); return false; }
         }
         values.customer = values.customer.trim() || 'Khách lẻ (chưa bắt buộc tên)';
         values.quantity = Number(values.quantity);
-        values.distanceKm = dist;
+        values.from = values.from.trim();
+        values.to = values.to.trim();
+        values.distanceKm = routeDistance(o, values.from, values.to);
         values.deadlineNote = values.slot ? `Hẹn ${values.slot}` : 'Theo lịch ngày';
         if (o) Object.assign(o, values);
         else {
@@ -696,6 +713,22 @@
         toast('Đã lưu đơn hàng mẫu.');
       }
     );
+    const form = $('#editor-form');
+    const updateDistance = () => {
+      const distance = routeDistance(o, form.elements.from.value, form.elements.to.value);
+      $('#order-distance-status').textContent = distance === null
+        ? 'Khoảng cách tuyến chưa tính · Google Maps chưa kết nối.'
+        : `Khoảng cách tuyến mẫu: ${formatNum(distance)} km.`;
+    };
+    form.elements.from.addEventListener('input', updateDistance);
+    form.elements.to.addEventListener('input', updateDistance);
+    updateDistance();
+  }
+
+  // Khoảng cách mẫu chỉ áp dụng cho cặp điểm lấy và giao đã lưu.
+  function routeDistance(o, from, to) {
+    return from.trim() === o?.from?.trim() && to.trim() === o?.to?.trim() && Number.isFinite(o.distanceKm)
+      ? o.distanceKm : null;
   }
 
   function editVehicle(plate) {
@@ -779,8 +812,10 @@
         const v = vehicle(id);
         const cur = selectedOrder();
         const targetOrder = cur && cur.status === 'pending' && v && cargoMatchesVehicle(cur.material, v.type) ? cur : state.orders.find((o) => o.status === 'pending' && (!v || cargoMatchesVehicle(o.material, v.type))) || state.orders.find((o) => o.status === 'pending');
-        if (targetOrder) state.selectedOrder = targetOrder.id;
-        state.selectedVehicle = id;
+        if (targetOrder) {
+          state.selectedOrder = targetOrder.id;
+          selectAssignmentVehicle(targetOrder.id, id);
+        }
         save();
         setPage('dispatch', { focus: true });
         break;
@@ -817,11 +852,11 @@
     const el = e.target.closest('[data-action]');
     if (el && !el.disabled) actions(el.dataset.action, el.dataset.id);
     const vb = e.target.closest('[data-vehicle]');
-    if (vb) { state.selectedVehicle = vb.dataset.vehicle; save(); renderDispatch(); }
+    if (vb) selectAssignmentVehicle(selectedOrder()?.id, vb.dataset.vehicle);
   });
   document.addEventListener('keydown', (e) => {
     const dm = e.target.closest('.dispatch-vehicle-marker[data-vehicle]');
-    if (dm && ['Enter', ' '].includes(e.key)) { e.preventDefault(); state.selectedVehicle = dm.dataset.vehicle; save(); renderDispatch(); return; }
+    if (dm && ['Enter', ' '].includes(e.key)) { e.preventDefault(); selectAssignmentVehicle(selectedOrder()?.id, dm.dataset.vehicle); return; }
     const marker = e.target.closest('.fleet-marker');
     if (marker && ['Enter', ' '].includes(e.key)) { e.preventDefault(); actions('gps-select', marker.dataset.id); }
   });
@@ -851,15 +886,6 @@
   });
   $('#dispatch-order').onchange = (e) => { state.selectedOrder = e.target.value; save(); renderDispatch(); };
   $('#assign').onclick = () => confirmAssignment();
-  $('#suggest').onclick = () => {
-    const options = candidates(selectedOrder());
-    if (options.length) {
-      state.selectedVehicle = options[0].plate;
-      save();
-      renderDispatch();
-      toast('Đã chọn phương án AI V1 mẫu (công bằng trước tuyến sau — công thức chờ chốt).');
-    }
-  };
   $('#all-trips').onclick = () => { orderStatus = 'all'; setPage('orders', { focus: true }); };
   $$('[data-summary]').forEach((el) => (el.onclick = () => {
     if (el.dataset.summary === 'Đơn chờ') { orderStatus = 'pending'; setPage('orders', { focus: true }); }
@@ -907,6 +933,6 @@
       }
     } catch {}
   });
-  window.FleetPreview = { snapshot: () => state, openModal, toast, render, commit, setPage, qtyText, candidates, alerts, confirmAssignment, confirmDeleteOrder, cargoMatchesVehicle, labels, formatNum };
+  window.FleetPreview = { snapshot: () => state, openModal, toast, render, commit, setPage, qtyText, candidates, alerts, selectedAssignmentPlate, selectAssignmentVehicle, confirmAssignment, confirmDeleteOrder, cargoMatchesVehicle, labels, formatNum };
   render();
 })();

@@ -220,14 +220,11 @@
     const pendingOrders = s.orders.filter((o) => o.status === 'pending');
     const assignedOrders = s.orders.filter((o) => o.status === 'assigned');
     const activeOrders = s.orders.filter((o) => ['assigned', 'running'].includes(o.status));
-    const focusPending = pendingOrders.find((o) => o.id === s.selectedOrder) || pendingOrders[0];
-    const readyVehicles =
-      focusPending && api.candidates
-        ? api.candidates(focusPending)
-        : s.vehicles.filter((v) => v.availability === 'ready' && !activeOrders.some((o) => o.plate === v.plate));
+    const focusOrder = pendingOrders.find((o) => o.id === s.selectedOrder) || pendingOrders[0];
+    const readyVehicles = api.candidates(focusOrder);
+    const assignmentPlate = api.selectedAssignmentPlate(focusOrder);
     const staleVehicles = s.vehicles.filter((v) => v.gps === 'stale' || v.gps === 'offline');
 
-    const focusOrder = focusPending || s.orders[0];
     const mapFocusPlate = s.vehicles.some((v) => v.plate === selectedVehiclePlate)
       ? selectedVehiclePlate
       : s.vehicles[0]?.plate || '';
@@ -367,19 +364,18 @@
         <div class="v2-action-card v2-card-light">
           <div class="v2-action-hd">
             <h4>Điều phối nhanh</h4>
-            <button type="button" class="v2-ai-chip" data-v2-action="ai-suggest" ${focusOrder && focusOrder.status === 'pending' ? '' : 'disabled'}>${icon('spark')}Đề xuất AI</button>
+            <button type="button" class="v2-ai-chip" disabled>${icon('spark')}AI chưa kết nối</button>
           </div>
           <div class="v2-action-l1">${focusOrder ? `${esc(focusOrder.id)} · ${esc(focusOrder.material)} (${esc(qtyText(focusOrder))})` : 'Chưa có đơn chờ'}</div>
           <div class="v2-action-l2">${focusOrder ? `${esc(focusOrder.customerGroup || '')} · ${esc(focusOrder.from)} → ${esc(focusOrder.to)}` : 'Tạo đơn mới bằng nút + Nhận đơn'}</div>
-          <div class="v2-ai-picks">${readyVehicles
-            .slice(0, 3)
-            .map((v, idx) => {
-              const isChosen = (s.selectedVehicle || readyVehicles[0]?.plate) === v.plate;
+          <div class="v2-ai-picks" role="group" aria-label="Chọn xe sẵn sàng phù hợp loại hàng">${readyVehicles
+            .map((v) => {
+              const isChosen = assignmentPlate === v.plate;
               return `<button type="button" class="v2-ai-veh" data-v2-action="pick-vehicle" data-id="${esc(v.plate)}" aria-pressed="${isChosen}">${esc(v.plate)}<small>${esc(v.type)}</small></button>`;
             })
-            .join('')}</div>
+            .join('') || (focusOrder ? '<span class="v2-item-sub">Chưa có xe phù hợp</span>' : '')}</div>
           <div class="v2-ai-note">Công bằng trước, tuyến sau (chưa chốt công thức) · ${assignedOrders.length} đơn chờ TX xác nhận</div>
-          <button type="button" class="v2-action-btn" data-v2-action="quick-assign" ${focusOrder && focusOrder.status === 'pending' ? '' : 'disabled'}>Duyệt phân công</button>
+          <button type="button" class="v2-action-btn" data-v2-action="quick-assign" ${assignmentPlate ? '' : 'disabled'}>Duyệt phân công</button>
         </div>
       </aside>`;
   }
@@ -835,18 +831,19 @@
       $('#assign')?.click();
       return;
     }
-    if (action === 'ai-suggest') {
-      $('#suggest')?.click();
-      setTimeout(sync, 20);
-      return;
-    }
     if (action === 'pick-vehicle') {
-      document.querySelector(`.vehicle[data-vehicle="${CSS.escape(id)}"]`)?.click();
+      const s = api.snapshot();
+      const pending = s.orders.filter((o) => o.status === 'pending');
+      const active = pending.find((o) => o.id === s.selectedOrder) || pending[0];
+      api.selectAssignmentVehicle(active?.id, id);
       setTimeout(sync, 20);
       return;
     }
     if (action === 'quick-assign') {
-      $('#assign')?.click();
+      const s = api.snapshot();
+      const pending = s.orders.filter((o) => o.status === 'pending');
+      const active = pending.find((o) => o.id === s.selectedOrder) || pending[0];
+      if (api.selectedAssignmentPlate(active)) api.confirmAssignment(active.id);
       return;
     }
     if (action === 'admin-page') {

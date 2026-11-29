@@ -168,21 +168,21 @@
     </div>`;
   }
 
-  function quickDispatchCard(s, focusOrder, readyVehicles) {
-    const quickCandidates = focusOrder && window.FleetPreview.candidates ? window.FleetPreview.candidates(focusOrder) : readyVehicles;
-    const chosenPlate = quickCandidates.some(v => v.plate === s.selectedVehicle) ? s.selectedVehicle : (quickCandidates[0]?.plate || '');
+  function quickDispatchCard(focusOrder) {
+    const quickCandidates = window.FleetPreview.candidates(focusOrder);
+    const chosenPlate = window.FleetPreview.selectedAssignmentPlate(focusOrder);
     return `<section class="v2p-card v2p-light v2p-act">
       <div class="v2p-act-top">
         <div><strong>Điều phối nhanh · ${esc(focusOrder?.id || '—')}</strong><small>${focusOrder ? `${esc(focusOrder.material)} · ${esc(focusOrder.from)} → ${esc(focusOrder.to)}` : 'Chưa có đơn chờ'}</small></div>
-        <button type="button" class="v2-ai-chip" data-v2-action="ai-suggest" ${focusOrder ? '' : 'disabled'}>${icon('spark')}Đề xuất AI</button>
+        <button type="button" class="v2-ai-chip" disabled>${icon('spark')}AI chưa kết nối</button>
       </div>
-      <div class="v2p-ai-row">
-        ${quickCandidates.slice(0, 3).map(v => {
+      <div class="v2p-ai-row" role="group" aria-label="Chọn xe sẵn sàng phù hợp loại hàng">
+        ${quickCandidates.map(v => {
           const isChosen = chosenPlate === v.plate;
           return `<button type="button" class="v2p-veh" data-v2-action="pick-vehicle" data-id="${esc(v.plate)}" aria-pressed="${isChosen}">${esc(v.plate)}</button>`;
-        }).join('') || '<span class="v2-item-sub">Chưa có xe phù hợp</span>'}
-        <button type="button" class="v2p-btn" data-v2-action="quick-assign" ${focusOrder && chosenPlate ? '' : 'disabled'}>Duyệt</button>
+        }).join('') || (focusOrder ? '<span class="v2-item-sub">Chưa có xe phù hợp</span>' : '')}
       </div>
+      <button type="button" class="v2p-btn" data-v2-action="quick-assign" ${chosenPlate ? '' : 'disabled'}>Duyệt phân công</button>
     </section>`;
   }
 
@@ -222,7 +222,7 @@
         <div class="v2p-card v2p-light v2p-mini"><strong>${esc(v0?.plate || '—')}</strong><small>${esc(st0)}</small></div>
         <div class="v2p-card v2p-dark v2p-mini"><strong>${esc(vWarn?.plate || '—')}</strong><small>${esc(st1)}</small></div>
       </div>
-      ${quickDispatchCard(s, focusOrder, readyVehicles)}
+      ${quickDispatchCard(focusOrder)}
     </div>`;
   }
 
@@ -282,12 +282,10 @@
     if (screen === 'gps') {
       const s = snapshot();
       const pendingOrders = s.orders.filter(o => o.status === 'pending');
-      const activeOrders = s.orders.filter(o => ['assigned', 'running'].includes(o.status));
-      const readyVehicles = s.vehicles.filter(v => v.availability === 'ready' && !activeOrders.some(o => o.plate === v.plate));
       const focusOrder = pendingOrders.find(o => o.id === s.selectedOrder) || pendingOrders[0];
       return `<div class="v2p-stack">
         ${glassCard('Bản đồ đội xe & GPS', routeMap(), 'pin', 'management-map-card')}
-        ${quickDispatchCard(s, focusOrder, readyVehicles)}
+        ${quickDispatchCard(focusOrder)}
         <section class="v2p-card v2p-light v2p-act">
           <div class="v2p-act-top">
             <div><strong>Trang Điều phối đầy đủ</strong><small>${pendingOrders.length} đơn đang chờ phân xe</small></div>
@@ -767,29 +765,13 @@
       const pendingOrders = s.orders.filter(o => o.status === 'pending');
       const focusOrder = pendingOrders.find(o => o.id === s.selectedOrder) || pendingOrders[0];
       if (act === 'focus-order') {
-        if (s && id) {
-          s.selectedOrder = id;
-          const targetOrder = pendingOrders.find(o => o.id === id);
-          const opts = targetOrder && window.FleetPreview.candidates ? window.FleetPreview.candidates(targetOrder) : [];
-          if (opts.length && !opts.some(v => v.plate === s.selectedVehicle)) {
-            s.selectedVehicle = opts[0].plate;
-          }
-        }
-        window.FleetPreview.render?.();
-      } else if (act === 'ai-suggest' && focusOrder) {
-        const opts = window.FleetPreview.candidates ? window.FleetPreview.candidates(focusOrder) : [];
-        if (opts.length) {
-          s.selectedVehicle = opts[0].plate;
-          window.FleetPreview.render?.();
-          window.FleetPreview.toast?.(`Đã đề xuất ${opts[0].plate} (công bằng trước, tuyến sau).`);
-        }
-      } else if (act === 'pick-vehicle' && id) {
-        s.selectedVehicle = id;
-        window.FleetPreview.render?.();
-      } else if (act === 'quick-assign' && focusOrder) {
-        const opts = window.FleetPreview.candidates ? window.FleetPreview.candidates(focusOrder) : [];
-        const plate = opts.some(v => v.plate === s.selectedVehicle) ? s.selectedVehicle : (opts[0]?.plate || '');
-        if (plate) window.FleetPreview.confirmAssignment?.(focusOrder.id, plate);
+        if (pendingOrders.some(o => o.id === id)) s.selectedOrder = id;
+        window.FleetPreview.render();
+      } else if (act === 'pick-vehicle' && focusOrder) {
+        window.FleetPreview.selectAssignmentVehicle(focusOrder.id, id);
+        window.FleetPreview.render();
+      } else if (act === 'quick-assign' && window.FleetPreview.selectedAssignmentPlate(focusOrder)) {
+        window.FleetPreview.confirmAssignment(focusOrder.id);
       }
       return;
     }
