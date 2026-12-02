@@ -2002,8 +2002,8 @@ html:has(body.ui-v2-phone:not([data-role="driver"]):not(.role-home-active)) {
     align-items: center;
     gap: 8px;
   }
-  /* Nền đặc giữ chữ trạng thái dễ đọc trên cả thẻ xe sáng và tối. */
-  .v2-tile[data-v2-action="select-vehicle"] .v2-tag {
+  /* Nền đặc giữ chữ trạng thái dễ đọc trên cả thẻ đáy sáng và tối. */
+  .v2-bottom-row .v2-tile-top .v2-tag {
     min-height: 24px;
     padding: 4px 12px;
     font-size: 11px;
