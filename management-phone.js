@@ -24,13 +24,6 @@
   const readGov = () => window.FleetGovernance?.snapshot?.() || { changes: [], recovery: [], maintenance: [], support: [], supportGrants: [], jobs: [] };
   const formatShortTime = iso => (iso ? new Date(iso).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) : '—');
   const ticketWorkspace = () => '<div data-phone-ticket-workspace></div>';
-  const themes = [
-    ['light', 'Sáng'],
-    ['dark', 'Tối'],
-    ['amber', 'Đen hổ phách'],
-    ['moss', 'Rêu Lime'],
-  ];
-
   const roleConfig = {
     dispatch: {
       title: 'Tổng quan điều phối',
@@ -560,7 +553,10 @@
 
   function themeOptions() {
     const current = document.documentElement.dataset.theme || 'light';
-    return themes.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join('');
+    return Array.from(document.querySelector('#theme-select').options)
+      .filter(option => !option.disabled)
+      .map(option => `<option value="${option.value}" ${option.value === current ? 'selected' : ''}>${option.textContent}</option>`)
+      .join('');
   }
 
   function mountScreen(role, screen) {
@@ -573,7 +569,7 @@
         <span>${esc(shortRole)}</span>
       </a>
       <div class="v2p-top-actions">
-        <select class="v2p-theme-sel" data-management-theme aria-label="Chọn một trong bốn nền">${themeOptions()}</select>
+        <select class="v2p-theme-sel" data-management-theme aria-label="Chọn nền giao diện">${themeOptions()}</select>
         <a class="v2p-link-btn" href="./" aria-label="Chọn vai trò xem thử" title="Chọn vai trò">Vai trò</a>
       </div>
     </header>

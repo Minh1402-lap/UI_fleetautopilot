@@ -101,15 +101,13 @@
     const focus=root.contains(document.activeElement)?document.activeElement.id:null,pos=focus&&document.activeElement.selectionStart;
     document.body.dataset.role=role;document.body.classList.toggle('role-switch-active',role!=='dispatch');$('#role-preview-label').textContent=names[role];picker.querySelectorAll('[data-role-choice]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.roleChoice===role)));root.hidden=role==='dispatch';
     if(role==='dispatch'){roleNav.innerHTML='';window.dispatchEvent(new Event('fleet:role-render'));return;}
-    if(role==='driver'&&!['light','dark'].includes(document.documentElement.dataset.theme)){$('#theme-select').value='light';$('#theme-select').dispatchEvent(new Event('change',{bubbles:true}));}
-    for(const option of $('#theme-select').options)option.disabled=role==='driver'&&!['light','dark'].includes(option.value);
     roleNav.innerHTML=(role==='admin'?[['chart','Giám sát vận hành'],['order','Nhật ký phê duyệt'],['gear','Yêu cầu bảo trì']]:role==='admin_system'?[['layers','Tài khoản & vai trò'],['activity','Nhật ký hệ thống'],['gear','Yêu cầu bảo trì']]:[]).map(([ico,text],i)=>`<button class="${i===0?'active':''}" data-role-action="section" data-id="${i}" title="${text}">${icon(ico)}<span class="nav-label">${text}</span></button>`).join('');
     $('.crumb').innerHTML=`${icon('home')}<span>/</span>${role==='admin'?'GIÁM SÁT VẬN HÀNH':role==='driver'?'TÀI XẾ':'QUẢN TRỊ HỆ THỐNG'}`;document.title=names[role]+' - Fleet Autopilot · Bản thử';
     ({admin,admin_system:system,driver})[role]();
     if(focus){const el=document.getElementById(focus);el?.focus({preventScroll:true});if(el&&typeof pos==='number'&&el.type==='search')el.setSelectionRange(pos,pos);}
     window.dispatchEvent(new Event('fleet:role-render'));
   }
-  function setRole(value,push=true){value=internalRole(value);if(!names[value])value='dispatch';role=value;tab='';query='';auditDay='';for(const o of $('#theme-select').options)o.disabled=false;const u=new URL(location.href);u.searchParams.set('role',publicRole(value));if(push)history.pushState(null,'',u);else if(new URLSearchParams(location.search).get('role')==='admin_system')history.replaceState(null,'',u);api.render();render();window.scrollTo(0,0);}
+  function setRole(value,push=true){value=internalRole(value);if(!names[value])value='dispatch';role=value;tab='';query='';auditDay='';const u=new URL(location.href);u.searchParams.set('role',publicRole(value));if(push)history.pushState(null,'',u);else if(new URLSearchParams(location.search).get('role')==='admin_system')history.replaceState(null,'',u);api.render();render();window.scrollTo(0,0);}
   function closeRoleMenu(focus=false){$('#role-menu').hidden=true;$('#role-preview').setAttribute('aria-expanded','false');if(focus)$('#role-preview').focus();}
   function openRoleMenu(){const menu=$('#role-menu');menu.hidden=false;$('#role-preview').setAttribute('aria-expanded','true');menu.querySelector('[aria-checked=true]')?.focus();}
   $('#role-preview').onclick=()=>$('#role-menu').hidden?openRoleMenu():closeRoleMenu(true);

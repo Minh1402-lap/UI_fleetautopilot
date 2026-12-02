@@ -1,0 +1,140 @@
+/* Bảng màu Hương Sen dùng chung cho nền kem và các khối nâu trên PC/Phone. */
+:root[data-theme="huong-sen"] {
+  color-scheme: light;
+  --canvas: #e9dbb6;
+  --side: #f8f2e2;
+  --surface: #fbf7ed;
+  --raised: #ede3cd;
+  --ink: #382a20;
+  --muted: #675241;
+  --subtle: #725d46;
+  --line: #d3c3a6;
+  --action: #81511e;
+  --action-hover: #694018;
+  --on-action: #fff9ec;
+  --brand-mark: #503825;
+  --face: rgba(255, 251, 239, .94);
+  --small-face: rgba(246, 238, 219, .86);
+  --nested: rgba(96, 67, 37, .09);
+  --rim: #d9c9aa;
+  --rim-top: #fffdf5;
+  --rim-left: #f3ead6;
+  --inner-top: rgba(255, 255, 255, .38);
+  --inner-right: transparent;
+  --inner-bottom: transparent;
+  --face-image: linear-gradient(145deg, #fffaf025, transparent 60%);
+  --nested-image: none;
+  --reflection: none;
+  --refraction: none;
+  --map: #261d15;
+  --river: #503c19;
+  --route: #ffce32;
+  --map-label: #f6e8c8;
+  --dialog: #fbf6e9;
+  --backdrop: rgba(43, 31, 20, .55);
+  --canvas-image: radial-gradient(ellipse at 15% 5%, #faf6e7 0%, transparent 58%),
+    radial-gradient(ellipse at 88% 12%, #f2df9f 0%, transparent 55%),
+    radial-gradient(ellipse at 76% 92%, #a9a189 0%, transparent 47%),
+    linear-gradient(135deg, #f5f0df, #dfc9a4);
+
+  --v2-bg-solid: var(--canvas);
+  --v2-bg-grad: var(--canvas-image);
+  --v2-accent: var(--action);
+  --v2-accent-soft: #ead6a7;
+  --v2-light-bar-fill: var(--action);
+  --v2-ring-end: #bc8026;
+  --v2-shell-bg: rgba(250, 246, 233, .94);
+  --v2-shell-border: #fff8e7;
+  --v2-sb-bg: #f8f2e2;
+  --v2-sb-icon: #654b36;
+  --v2-sb-active-bg: #efe1b9;
+  --v2-sb-active-border: #dcc896;
+  --v2-sb-active-icon: #503825;
+  --v2-logo-primary: #503825;
+  --v2-logo-secondary: #81511e;
+  --v2-light-bg: linear-gradient(145deg, #fffcf3, #f2ead7);
+  --v2-light-border: #fff9e9;
+  --v2-light-ink: var(--ink);
+  --v2-light-muted: var(--muted);
+  --v2-dark-bg: linear-gradient(145deg, #4e3b2c, #33261c);
+  --v2-dark-border: #725a43;
+  --v2-dark-ink: #fff7e8;
+  --v2-dark-muted: #dfc9ad;
+  --v2-right-bg: linear-gradient(180deg, #48372a, #2d2219);
+  --v2-map-bg: var(--map);
+  --v2-map-border: #756047;
+  --v2-map-road: rgba(225, 187, 103, .22);
+  --v2-map-river: var(--river);
+  --v2-route: var(--route);
+  --v2-btn-bg: #6e4b30;
+  --v2-btn-ink: #fff9ec;
+  --v2-btn-border: #96734a;
+  --v2-sub-panel-bg: var(--v2-light-bg);
+  --v2-sub-panel-border: #dfd0b3;
+  --v2-sub-nested-bg: var(--nested);
+  --v2-sub-nested-border: var(--line);
+}
+
+.theme-switch [data-theme-option][hidden],
+#theme-menu [data-theme-choice][hidden] {
+  display: none;
+}
+
+[data-theme-choice="huong-sen"] .theme-swatch {
+  background: #e9dbb6;
+  border-color: #a47c40;
+}
+
+/* Bộ đổi vai trò dùng chữ sáng trên nền nâu đặc, kể cả khi mở menu. */
+:root[data-theme="huong-sen"] {
+  --role-picker-bg: #35261d;
+  --role-picker-active: #593e2b;
+  --role-picker-ink: #fff8e7;
+  --role-picker-accent: #f4cf78;
+}
+
+:root[data-theme="huong-sen"] #role-menu,
+:root[data-theme="huong-sen"] body.ui-v2 #role-menu {
+  background: var(--role-picker-bg) !important;
+  border-color: var(--role-picker-accent) !important;
+}
+
+/* Nút trên nền kem cần đủ ưu tiên để thắng quy tắc nền dùng chung của V2. */
+:root[data-theme="huong-sen"] body[data-role] .role-selector #role-preview {
+  background: var(--raised) !important;
+  border-color: var(--action) !important;
+  color: #4a3526;
+}
+
+:root[data-theme="huong-sen"] body[data-role] .role-selector #role-preview:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--v2-accent-soft) !important;
+}
+
+:root[data-theme="huong-sen"] .management-role-switch {
+  background: var(--role-picker-bg) !important;
+  border-color: var(--role-picker-accent) !important;
+  color: var(--role-picker-ink);
+}
+
+:root[data-theme="huong-sen"] #role-menu [data-role-choice] {
+  color: var(--role-picker-ink);
+}
+
+:root[data-theme="huong-sen"] #role-menu .role-check {
+  color: var(--role-picker-accent);
+}
+
+:root[data-theme="huong-sen"] .management-role-switch:is(:hover, :focus-visible, [aria-expanded="true"]),
+:root[data-theme="huong-sen"] #role-menu [data-role-choice]:is(:hover, :focus-visible, [aria-checked="true"]) {
+  background: var(--role-picker-active) !important;
+}
+
+:root[data-theme="huong-sen"] :is(#role-preview, .management-role-switch):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+:root[data-theme="huong-sen"] #role-menu [data-role-choice]:focus-visible {
+  outline: 2px solid var(--role-picker-accent);
+  outline-offset: -2px;
+}
